@@ -10,12 +10,13 @@
 }
 html {
   font: 62.5% / 1.15 sans-serif;
-  background: linear-gradient(to right,
-    #ff4e00,   /* bright orange */
-    #ff8c00,   /* dark orange */
-    #ffd700,   /* gold/yellow */
-    #b22222,   /* firebrick red */
-    #4b1a00    /* very dark brown/charcoal */
+  background: linear-gradient(
+    to right,
+    #ff4e00,
+    /* bright orange */ #ff8c00,
+    /* dark orange */ #ffd700,
+    /* gold/yellow */ #b22222,
+    /* firebrick red */ #4b1a00 /* very dark brown/charcoal */
   );
   background-size: 200% 200%;
   animation: shimmer 3s ease-in-out infinite;
@@ -91,7 +92,6 @@ body {
   }
 }
 /* End resets */
-
 
 /* Global styles */
 .form-group > input[type="text"] {
