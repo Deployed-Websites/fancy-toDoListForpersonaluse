@@ -113,6 +113,41 @@ function tip(e,h){const t=$('#tip');t.innerHTML=h;t.style.opacity=1;t.style.left
 const untip=()=>$('#tip').style.opacity=0;
 const num=(v,suf='',dec=0)=>`<span class="num" data-v="${v}" data-dec="${dec}" data-suf="${suf}">${(+v).toFixed(dec)}${suf}</span>`;
 
+/* ---------- storage: local Python server if present, otherwise static (GitHub Pages) ---------- */
+const realFetch=window.fetch.bind(window);let STATIC=false;
+const LSg=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},LSs=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const lnow=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};
+const sW=x=>x.status==='done'?1:x.status==='part'?(x.progress??50)/100:0,sPct=t=>t.length?Math.round(t.reduce((a,x)=>a+sW(x),0)/t.length*1000)/10:0;
+function sBackup(force){const t=LSg('td.tasks',[]),bk=LSg('td.bk',[]),l=bk[bk.length-1];if(l&&!force&&Date.now()-l.ms<1e4)return;bk.push({ms:Date.now(),t:lnow(),tasks:t});LSs('td.bk',bk.slice(-40))}
+function sLog(t,ev){const h=LSg('td.hist',[]);ev.t=lnow();ev.pct=sPct(t);const l=h[h.length-1];
+  if(ev.kind==='progress'&&l&&l.kind==='progress'&&l.id===ev.id&&(new Date(ev.t)-new Date(l.t))<12e4){l.to=ev.to;l.pto=ev.pto;l.t=ev.t;l.pct=ev.pct}else h.push(ev);LSs('td.hist',h.slice(-2000))}
+function sApply(t,x,ns,np,kind){const old=x.status,op=x.progress??(old==='done'?100:old==='part'?50:0);if(old===ns&&op===np)return;sBackup();x.status=ns;x.progress=np;LSs('td.tasks',t);sLog(t,{id:x.id,text:x.text,group:x.group,from:old,to:ns,pfrom:op,pto:np,kind})}
+const jres=(o,c=200)=>new Response(JSON.stringify(o),{status:c,headers:{'Content-Type':'application/json'}});
+async function fakeApi(url,opts){const p=url.split('?')[0].replace(/^.*\/api\//,''),d=opts&&opts.body?JSON.parse(opts.body):{},t=LSg('td.tasks',[]);
+  if(!opts||!opts.method||opts.method==='GET'){
+    if(p==='tasks')return jres(t);if(p==='history')return jres(LSg('td.hist',[]));if(p==='notes')return jres(LSg('td.notes',{}));
+    if(p==='backups')return jres(LSg('td.bk',[]).slice().reverse().slice(0,30).map(b=>({name:'b'+b.ms,t:b.t,pct:sPct(b.tasks),done:b.tasks.filter(x=>x.status==='done').length,part:b.tasks.filter(x=>x.status==='part').length,total:b.tasks.length})));
+    return jres({},404)}
+  if(p==='notes'){const n=LSg('td.notes',{});if((d.text||'').trim())n[d.key]=d.text;else delete n[d.key];LSs('td.notes',n);return jres({ok:1})}
+  if(p==='restore'){const b=LSg('td.bk',[]).find(x=>'b'+x.ms===d.name);if(!b)return jres({ok:0},404);sBackup(true);LSs('td.tasks',b.tasks);sLog(b.tasks,{id:null,text:'Restored a backup',group:'',from:null,to:null});return jres({ok:1})}
+  if(p==='add'){const x={id:Math.max(-1,...t.map(y=>y.id))+1,group:d.group,text:(d.text||'').trim(),status:'todo',progress:0};if(!x.text)return jres({ok:0},400);sBackup();let i=t.length;t.forEach((y,k)=>{if(y.group===x.group)i=k+1});t.splice(i,0,x);LSs('td.tasks',t);sLog(t,{id:x.id,text:x.text,group:x.group,from:null,to:'todo',pfrom:null,pto:0,kind:'add'});return jres(x)}
+  if(p==='urgency'){const x=t.find(y=>y.id===d.id);if(x){sBackup();if(d.value==null)delete x.urgency;else x.urgency=Math.round(Math.max(0,Math.min(100,+d.value))*10)/10;LSs('td.tasks',t)}return jres({ok:1})}
+  if(p==='batch'){const by={};t.forEach(x=>by[x.id]=x);(d.changes||[]).forEach(c=>{const x=by[c.id];if(x){const ns=c.status;sApply(t,x,ns,ns==='done'?100:ns==='todo'?0:Math.max(1,Math.min(99,+c.progress||50)),'revert')}});return jres({ok:1})}
+  if(p==='progress'||p==='status'){const x=t.find(y=>y.id===d.id);if(x){if(p==='progress'){const q=Math.max(0,Math.min(100,Math.round(+d.progress)));sApply(t,x,q===0?'todo':q>=100?'done':'part',q,'progress')}else{const ns=d.status;sApply(t,x,ns,ns==='done'?100:ns==='todo'?0:Math.max(1,Math.min(99,Math.round(+d.progress||50))),'status')}}return jres({ok:1})}
+  if(p==='report')return jres({error:'PDF/Word need the local server'},501);return jres({},404)}
+window.fetch=(u,o)=>STATIC&&typeof u==='string'&&u.includes('/api/')?fakeApi(u,o):realFetch(u,o);
+async function initStorage(){
+  try{const r=await realFetch('api/tasks',{cache:'no-store'});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){STATIC=false;return}}catch(e){}
+  STATIC=true;if(LSg('td.tasks',null)===null){let t=[];try{const r=await realFetch('tasks.json',{cache:'no-store'});if(r.ok)t=await r.json()}catch(e){}
+    LSs('td.tasks',Array.isArray(t)?t:[]);LSs('td.hist',[{t:lnow(),pct:sPct(t),id:null,text:'Loaded shared tasks.json',group:'',from:null,to:null}])}}
+const dl=(name,obj)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=name;a.click()};
+function dataAct(k){if(k==='export')dl('task-dashboard-data.json',{tasks:LSg('td.tasks',[]),history:LSg('td.hist',[]),notes:LSg('td.notes',{})});
+  else if(k==='tasks')dl('tasks.json',LSg('td.tasks',[]));
+  else if(k==='reset'){if(!confirm('Discard the edits saved in this browser and reload the shared tasks.json?'))return;Object.keys(localStorage).filter(x=>x.startsWith('td.')).forEach(x=>localStorage.removeItem(x));initStorage().then(()=>{load.h=undefined;load();toast('Reset to shared tasks.json')})}}
+async function dataImport(f){if(!f)return;try{const j=JSON.parse(await f.text());if(Array.isArray(j)){sBackup(true);LSs('td.tasks',j)}else if(j&&Array.isArray(j.tasks)){sBackup(true);LSs('td.tasks',j.tasks);if(j.history)LSs('td.hist',j.history);if(j.notes)LSs('td.notes',j.notes)}else throw 0;load.h=undefined;load();toast('Imported')}catch(e){toast('That file is not a valid export')}}
+const dataCard=()=>`<div class="card" style="margin-top:16px"><h3>Your data · saved in this browser</h3><p class="meta" style="margin:0 0 12px">This page is static (GitHub Pages can't write files), so your edits are stored in this browser. To move them elsewhere or update the shared list: export, then replace <b>tasks.json</b> in the repo. The local server (tray app) writes tasks.json for you.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-dexport>⬇ Export everything (JSON)</button><button class="btn" data-dexport-tasks>⬇ Export tasks.json only</button><label class="btn">⬆ Import<input type="file" id="dimp" accept=".json" hidden></label><button class="btn" data-dreset>↺ Reset to shared tasks.json</button></div></div>`;
+function printReport(){const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print');return}w.document.write(`<!doctype html><title>Progress report</title><style>body{font:13px/1.5 Georgia,serif;margin:28px;color:#111}pre{white-space:pre-wrap;font:12px/1.45 Consolas,monospace}</style><pre>${esc($('#out').value)}</pre>`);w.document.close();w.focus();setTimeout(()=>w.print(),300)}
+
 /* ---------- data ---------- */
 const editing=()=>{const a=document.activeElement;return a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&/^(text|search)?$/.test(a.type))||a.tagName==='SELECT')};
 async function load(){
@@ -262,7 +297,7 @@ function vActivity(){
   const bars=days.map((d,i)=>{const n=byDay[d]||0,h=n/mx*90;return `<rect class="hov" data-tip="<b>${n} completed</b><br>${d}" x="${i*48+6}" y="${110-h}" width="34" height="${Math.max(h,2)}" rx="5" fill="${n?'#34d399':'#232739'}"/><text x="${i*48+23}" y="126" text-anchor="middle" fill="#8a90aa" font-size="9.5">${d.slice(8)}</text>`}).join('');
   return `<div class="card" style="margin-bottom:16px"><h3>Progress over time</h3>${timeline(()=>true)}</div><div class="grid g3"><div class="card"><h3>Tasks completed per day · last 14 days</h3><svg class="chart" viewBox="0 0 680 132">${bars}</svg></div>
   <div class="card"><h3>Changes</h3><div class="rn"><span>Show the latest</span><input type="range" id="rn" min="1" max="50" value="${Math.min(50,S.recentN)}"><input type="number" class="s numi" id="rnn" min="1" max="500" value="${S.recentN}"><span class="meta">— the rest stay saved under “Older changes”</span></div><div id="recentwrap">${recentHtml()}</div></div></div>
-  <div class="card"><h3>Restore points <span style="text-transform:none;letter-spacing:0">a backup is saved automatically before changes — restore any of them</span></h3><div class="log">${B.slice(0,15).map(b=>`<div class="lg"><span style="flex:1">State before the change at ${new Date(b.t).toLocaleString()}</span><span class="meta">${b.pct}% · ${b.done} done · ${b.part} in progress</span><button class="btn" data-restore="${esc(b.name)}">Restore</button></div>`).join('')||'<div class="empty">Backups appear after your first change.</div>'}</div></div>`}
+  <div class="card"><h3>Restore points <span style="text-transform:none;letter-spacing:0">a backup is saved automatically before changes — restore any of them</span></h3><div class="log">${B.slice(0,15).map(b=>`<div class="lg"><span style="flex:1">State before the change at ${new Date(b.t).toLocaleString()}</span><span class="meta">${b.pct}% · ${b.done} done · ${b.part} in progress</span><button class="btn" data-restore="${esc(b.name)}">Restore</button></div>`).join('')||'<div class="empty">Backups appear after your first change.</div>'}</div></div>${STATIC?dataCard():''}`}
 
 /* ---------- export ---------- */
 const scopeTasks=()=>E.scope==='project'?pTasks(E.proj):E.scope==='chunk'?T.filter(x=>x.group===E.chunk):E.scope==='pick'?T.filter(x=>E.picked[x.id]):T;
@@ -299,7 +334,7 @@ function updateOut(){const o=$('#out');if(!o)return;const s=buildExport();o.valu
 function vExport(){
   const cs=gorder(),pk=projects().map(pn=>`<div class="pg"><input type="checkbox" data-pickp="${esc(pn)}"> ${esc(pn)}</div>`+chunksOf(pn).map(g=>`${chunksOf(pn).length>1?`<div class="pk" style="padding-left:14px;color:var(--mu)"><input type="checkbox" data-pickg="${esc(g)}"> <b>${esc(g)}</b></div>`:''}`+pTasks(pn).filter(x=>x.group===g).map(x=>`<label class="pk"><input type="checkbox" data-pick="${x.id}" ${E.picked[x.id]?'checked':''}> ${esc(x.text)}</label>`).join('')).join('')).join('');
   const sp=[['all','Everything'],['project','One project'],['chunk','One stage'],['pick','Pick tasks']].map(([k,l])=>`<button class="pill ${E.scope===k?'on':''}" data-exscope="${k}">${l}</button>`).join('');
-  const fm=E.aud==='llm'?[['md','Structured Markdown'],['json','JSON']]:[['pdf','PDF · charts + diagrams'],['docx','Word (.docx) · charts + diagrams'],['md','Markdown'],['txt','Plain text']];
+  const fm=E.aud==='llm'?[['md','Structured Markdown'],['json','JSON']]:(STATIC?[['pdf','PDF (print dialog)'],['md','Markdown'],['txt','Plain text']]:[['pdf','PDF · charts + diagrams'],['docx','Word (.docx) · charts + diagrams'],['md','Markdown'],['txt','Plain text']]);
   if(!fm.some(f=>f[0]===E.fmt))E.fmt=fm[0][0];
   const isFile=E.aud==='human'&&(E.fmt==='pdf'||E.fmt==='docx');
   return `<div class="grid gex"><div class="card"><h3>1 · What to export</h3><div class="pills">${sp}</div>
@@ -312,7 +347,7 @@ function vExport(){
    <div class="lab">Format</div><div class="pills">${fm.map(([k,l])=>`<button class="pill ${E.fmt===k?'on':''}" data-exfmt="${k}">${l}</button>`).join('')}</div>
    ${E.aud==='llm'?`<div class="lab">Your question for the LLM (optional — added at the end)</div><textarea class="s" id="pr" rows="3" placeholder="e.g. Based on this, what should I prioritise this week?">${esc(E.prompt)}</textarea>`:''}</div></div>
   <div class="card"><h3>3 · ${isFile?'Preview of the content':'Output'} <span class="meta" id="osz"></span></h3><textarea id="out" spellcheck="false"></textarea>
-   <div style="display:flex;gap:10px;margin-top:12px">${isFile?`<button class="btn pri" data-exfile>⬇ Download ${E.fmt==='pdf'?'PDF':'Word document'}</button><span class="meta" style="align-self:center">The file adds colour charts, a pipeline diagram and formatted tables to this content.</span>`:`<button class="btn pri" data-excopy>Copy to clipboard</button><button class="btn" data-exdl>Download file</button><span class="meta" style="align-self:center">You can edit the text above before copying.</span>`}</div></div>`}
+   <div style="display:flex;gap:10px;margin-top:12px">${isFile&&STATIC?`<button class="btn pri" data-exprint>🖨 Print / Save as PDF</button><span class="meta" style="align-self:center">Opens the print dialog: choose “Save as PDF”. Colour charts and Word export need the local server.</span>`:isFile?`<button class="btn pri" data-exfile>⬇ Download ${E.fmt==='pdf'?'PDF':'Word document'}</button><span class="meta" style="align-self:center">The file adds colour charts, a pipeline diagram and formatted tables to this content.</span>`:`<button class="btn pri" data-excopy>Copy to clipboard</button><button class="btn" data-exdl>Download file</button><span class="meta" style="align-self:center">You can edit the text above before copying.</span>`}</div></div>`}
 function reportData(){const all=scopeTasks(),nt=k=>E.notes&&N[k]?N[k].trim():'';
   const ev=E.log?H.filter(e=>e.id!=null&&all.some(x=>x.id===e.id)).slice(-15).reverse().map(e=>({t:e.t,text:e.text,to:LBL[e.to]+(e.to==='part'&&e.pto!=null?' '+e.pto+'%':'')})):[];
   return {generated:new Date().toLocaleString(),scope:scopeLabel(),overall:{P:pct(all),d:cnt(all,'done'),p:cnt(all,'part'),t:cnt(all,'todo'),n:all.length},events:ev,
@@ -334,6 +369,10 @@ document.addEventListener('click',e=>{
   else if(g('newadd')){const gr=$('#ngrp').value.trim(),tx=$('#ntxt').value.trim();if(!gr||!tx){toast('Enter a project/stage and a task');return}addTask(gr,tx)}
   else if(el=g('undo')){const[id,st,pr]=el.dataset.undo.split(':');setSt(+id,st,true,pr===''||pr===undefined?undefined:+pr)}
   else if(el=g('restore'))restoreB(el.dataset.restore);
+  else if(g('dexport-tasks'))dataAct('tasks');
+  else if(g('dexport'))dataAct('export');
+  else if(g('dreset'))dataAct('reset');
+  else if(g('exprint'))printReport();
   else if(el=g('revert'))revertTo(+el.dataset.revert);
   else if(el=g('older')){S.olderOpen=!S.olderOpen;$('#recentwrap').innerHTML=recentHtml()}
   else if(el=g('urgtoggle')){S.urgOpen[el.dataset.urgtoggle]=!S.urgOpen[el.dataset.urgtoggle];render(false)}
@@ -358,7 +397,8 @@ document.addEventListener('click',e=>{
   else if(g('exfile'))exportFile();
 });
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
-  if(d.urg||d.urgnum){const id=+(d.urg||d.urgnum),raw=+t.value;setUrg(id,SCALE==='10'?raw*10:raw)}
+  if(t.id==='dimp'){dataImport(t.files[0]);t.value=''}
+  else if(d.urg||d.urgnum){const id=+(d.urg||d.urgnum),raw=+t.value;setUrg(id,SCALE==='10'?raw*10:raw)}
   else if(d.prog)setProg(+d.prog,+t.value);
   else if(d.exsel){E[d.exsel]=t.value;render(false)}
   else if(d.exst){E.st[d.exst]=t.checked?1:0;updateOut()}
@@ -385,6 +425,6 @@ document.addEventListener('dragend',()=>$$('.drag,.over').forEach(x=>x.classList
 document.addEventListener('dragover',e=>{const c=e.target.closest('[data-drop]');if(c){e.preventDefault();$$('.col').forEach(x=>x.classList.toggle('over',x===c))}});
 document.addEventListener('drop',e=>{const c=e.target.closest('[data-drop]');if(c&&dragId!=null){e.preventDefault();setSt(dragId,c.dataset.drop);dragId=null}});
 setInterval(()=>{if(!document.hidden)load().catch(()=>{$('#ago').textContent='offline'})},3000);
-setInterval(()=>{if(last)$('#ago').textContent=`live · synced ${Math.max(0,Math.round((Date.now()-last)/1000))}s ago`},1000);
-load();
+setInterval(()=>{if(last)$('#ago').textContent=`live · synced ${Math.max(0,Math.round((Date.now()-last)/1000))}s ago${STATIC?' · saved in this browser':''}`},1000);
+initStorage().then(()=>load());
 </script></body></html>
