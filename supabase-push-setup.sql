@@ -40,6 +40,12 @@ revoke all on public.push_state from authenticated;
 grant select, insert, update, delete on public.notif_settings to authenticated;
 grant select, insert, update, delete on public.push_subs to authenticated;
 
+-- The server function runs as service_role. With automatic API grants switched off it gets nothing unless we say so,
+-- including on your existing tasks and app_state tables that it reads.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.notif_settings, public.push_subs, public.push_state to service_role;
+grant select on public.tasks, public.app_state to service_role;
+
 -- 4. The secret the schedule sends to the function so only the schedule can trigger a run
 do $$
 begin
