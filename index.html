@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-39lf/Ya5nmQou9Y8lK1qTNw71MkXD9BTTYwXdL+1aao='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Task Dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8yjmlHnmrxxVBb9NqaQ6eZCfED96OYQy4neV5NtHPz8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Task Dashboard</title>
 <style>
 :root{--bg:#0d0e13;--s1:#151722;--s2:#1b1e2c;--bd:#262a3d;--tx:#e8eaf4;--mu:#8a90aa;--ac:#7c8cff;--done:#34d399;--part:#fbbf24;--todo:#4b5570;--r:14px}
 *{box-sizing:border-box}
@@ -183,6 +183,9 @@ img,svg{max-width:100%}
   .imp-row .c-g{grid-column:2/-1}.imp-row .c-t{grid-column:1/-1}.imp-row .c-s{grid-column:1/3;align-self:end}.imp-row .imp-w{grid-column:1/-1}.imp-row label small{display:block}
   .imp-flow i{display:none}.imp-flow .st{min-width:calc(50% - 6px)}.imp-fmts{grid-template-columns:1fr}.imp-tbl{font-size:10.5px}
 }
+.imp-bar{display:flex;gap:3px;margin:12px 0}.imp-seg{background:rgba(124,140,255,.16);border:1px solid var(--bd);border-radius:7px;padding:6px 8px;min-width:0;display:flex;flex-direction:column;font-size:12px}.imp-seg small{color:var(--mu)}.imp-seg.bad{border-color:rgba(248,113,113,.6);background:rgba(248,113,113,.1)}
+.imp-parts{display:flex;flex-direction:column;gap:4px;margin:8px 0}.imp-part{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:6px 10px;background:var(--s1);border:1px solid var(--bd);border-radius:8px;font-size:12.5px}
+.imp-cut{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 10px 2px 24px}.imp-cut .imp-in{width:96px}.imp-cut .btn{padding:3px 9px}
 /*END-IMP-CSS*/
 </style></head><body><div id="gate" hidden><form id="gform" autocomplete="on"><h2>Task dashboard</h2><p id="gmsg" class="meta">Sign in to open your tasks.</p><input id="gemail" type="email" name="email" autocomplete="username" placeholder="Email" required><input id="gpass" type="password" name="password" autocomplete="current-password" placeholder="Password" required><button id="gbtn" class="btn pri" type="submit">Sign in</button><p class="meta" style="margin:0;font-size:12px">Your password also unlocks the encrypted copy kept in this browser. It is never stored.</p></form></div><div class="wrap">
 <header><h1>📊 Task Dashboard</h1><div style="margin-left:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="pills" id="scale"></div><div class="live" style="margin-left:0"><span class="dot"></span><span id="ago">live</span></div></div></header>
@@ -746,7 +749,7 @@ setInterval(()=>{if(!document.hidden)load().catch(()=>{$('#ago').textContent='of
 setInterval(()=>{if(last)$('#ago').textContent=`live · synced ${Math.max(0,Math.round((Date.now()-last)/1000))}s ago${STATIC?' · '+syncLabel():''}`},1000);
 /*IMP-ENGINE*/
 const IMP=(()=>{
-const MAXB=25*1024*1024,MAXOUT=60*1024*1024,MAXTASKS=2000;
+const MAXB=25*1024*1024,MAXOUT=60*1024*1024,MAXTASKS=2000,HARDTASKS=20000;
 const lc=s=>String(s==null?'':s).toLowerCase();
 const norm=s=>lc(s).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9%]+/g,' ').trim();
 const clamp=(n,a=0,b=100)=>Math.max(a,Math.min(b,n));
@@ -1153,46 +1156,88 @@ function mapGroup(g,existing){const n=norm(g);if(!n)return null;const st=s=>norm
 function prepare(tasks,existing,o={}){
  const groups=[...new Set(existing.filter(x=>!x.deleted).map(x=>x.group))],live=existing.filter(x=>!x.deleted);
  const def=o.def||'Imported',seen=new Map(),out=[];
- for(const t of tasks.slice(0,MAXTASKS)){
+ const mgc=new Map(),liveN=live.map(x=>({x,n:norm(x.text)})),byKey=new Map(),byGrp=new Map();liveN.forEach(q=>{if(!byKey.has(q.n))byKey.set(q.n,q.x);if(!byGrp.has(q.x.group))byGrp.set(q.x.group,[]);byGrp.get(q.x.group).push(q)});
+ for(const t of tasks.slice(0,HARDTASKS)){
   if(!t.group)t.group=def;
-  const mg=mapGroup(t.group,groups);if(mg&&mg!==t.group){t.warns.push('Group "'+t.group+'" matched your existing "'+mg+'"');t.group=mg;t.fixed=true}
-  const key=norm(t.text);let d=live.find(x=>norm(x.text)===key)||live.find(x=>x.group===t.group&&key.length>=10&&close(key,norm(x.text)));
+  let mg=mgc.get(t.group);if(mg===undefined){mg=mapGroup(t.group,groups);mgc.set(t.group,mg)}if(mg&&mg!==t.group){t.warns.push('Group "'+t.group+'" matched your existing "'+mg+'"');t.group=mg;t.fixed=true}
+  const key=norm(t.text);let d=byKey.get(key);if(!d){const q=(byGrp.get(t.group)||[]).find(q=>key.length>=10&&close(key,q.n));d=q&&q.x}
   t.dup=d?{id:d.id,group:d.group,status:d.status,progress:d.progress??(d.status==='done'?100:d.status==='part'?50:0),urgency:d.urgency??null}:null;
   if(t.dup)t.dup.same=t.dup.status===t.status&&t.dup.progress===t.progress&&(t.urgency==null||t.dup.urgency===t.urgency);
   const k2=t.group+'|'+key;if(seen.has(k2)){t.dupIn=true}else seen.set(k2,1);
   out.push(t)}
- if(tasks.length>MAXTASKS)out.truncated=tasks.length-MAXTASKS;return out}
+ if(tasks.length>HARDTASKS)out.truncated=tasks.length-HARDTASKS;return out}
+/* ---------- splitting a big import into parts ---------- */
+/* A cut "after task c" puts rows [0,c) in the earlier part. The program decides which cuts are allowed:
+   between two groups always; inside a group only when that group alone is bigger than one part. */
+function runInfo(rows){const n=rows.length,L=[];let s=0;for(let i=1;i<=n;i++){if(i===n||rows[i].group!==rows[i-1].group){for(let j=s;j<i;j++)L[j]=i-s;s=i}}return L}
+function cutOk(rows,c,max,L){if(!Number.isInteger(c)||c<=0||c>=rows.length)return false;L=L||runInfo(rows);
+ return rows[c].group!==rows[c-1].group||L[c]>max}
+function splitAuto(rows,max){const n=rows.length,cuts=[];if(n<=max)return cuts;const L=runInfo(rows);let start=0;
+ while(n-start>max){let c=-1;for(let i=start+max;i>start;i--){if(cutOk(rows,i,max,L)){c=i;break}}if(c<0)c=start+max;cuts.push(c);start=c}
+ return cuts}
+function splitCheck(rows,cuts,max){const n=rows.length,L=runInfo(rows),why=[];let prev=0;
+ for(let k=0;k<=cuts.length;k++){const c=k<cuts.length?cuts[k]:n;
+  if(k<cuts.length){
+   if(!Number.isInteger(c)||c<=0||c>=n)why.push('Cut '+(k+1)+' is outside the list (use 1 to '+(n-1)+').');
+   else if(k&&c<=cuts[k-1])why.push('Cut '+(k+1)+' must come after cut '+k+'.');
+   else if(!cutOk(rows,c,max,L))why.push('Cut '+(k+1)+' (after task '+c+') would split a group that fits in one part. Move it to where one group ends and the next begins.')}
+  const size=c-prev;if(Number.isInteger(c)&&(!k||c>cuts[k-1]||k===cuts.length)){if(size<1)why.push('Part '+(k+1)+' would be empty.');else if(size>max)why.push('Part '+(k+1)+' would have '+size+' tasks, over the limit of '+max+'.')}
+  prev=Number.isInteger(c)?c:prev}
+ return{ok:!why.length,why}}
+function splitStep(rows,cuts,k,dir,max){const L=runInfo(rows),lo=(k?cuts[k-1]:0)+1,hi=(k+1<cuts.length?cuts[k+1]:rows.length)-1;
+ for(let i=cuts[k]+dir;i>=lo&&i<=hi;i+=dir)if(cutOk(rows,i,max,L))return i;return cuts[k]}
 const TPL={
  csv:'Group,Task,Status,Progress,Urgency\n"Work","Write report","in progress",40,85\n"Work","Email supervisor","todo",0,\n"Home","Book dentist","done",100,\n',
  json:JSON.stringify({tasks:[{group:'Work',text:'Write report',status:'part',progress:40,urgency:85},{group:'Work',text:'Email supervisor',status:'todo'},{group:'Home',text:'Book dentist',status:'done'}]},null,2),
  txt:'Work\n- 🟡 Write report (40%) urgency: 85\n- ⬜ Email supervisor\n\nHome\n- ✅ Book dentist\n'
 };
-return{extract,analyse,prepare,stat,prog,urgWord,norm,lev,mapGroup,jsonLoose,fromTable,fromOutline,parseItem,csv,TPL,inflate,zipOpen,decodeText}
+return{MAXB,PARTMAX:MAXTASKS,HARDTASKS,splitAuto,splitCheck,splitStep,cutOk,extract,analyse,prepare,stat,prog,urgWord,norm,lev,mapGroup,jsonLoose,fromTable,fromOutline,parseItem,csv,TPL,inflate,zipOpen,decodeText}
 })();
 /*END-IMP-ENGINE*/
 /*IMP-UI*/
-const IM={ex:[],errs:[],rows:[],notes:[],skipped:[],fmt:'',busy:false,done:null,showAll:false,opts:{dup:'skip',flip:false,def:'Imported'}};
+const IM={split:null,ex:[],errs:[],rows:[],notes:[],skipped:[],fmt:'',busy:false,done:null,showAll:false,opts:{dup:'skip',flip:false,def:'Imported'}};
 const impLive=()=>T.filter(x=>!x.deleted);
 async function impFiles(list){
   IM.errs=[];IM.done=null;IM.busy=true;render(false);
   for(const f of [...list].slice(0,10)){
-    try{const u8=new Uint8Array(await f.arrayBuffer());IM.ex=IM.ex.filter(x=>x.name!==f.name);IM.ex.push({name:f.name,ex:await IMP.extract(f.name,u8)})}
+    try{IM.ex=IM.ex.filter(x=>(x.file||x.name)!==f.name);
+      if(f.size>IMP.MAXB)IM.ex.push(...await impBig(f));
+      else{const u8=new Uint8Array(await f.arrayBuffer());IM.ex.push({name:f.name,file:f.name,ex:await IMP.extract(f.name,u8)})}}
     catch(e){IM.errs.push(f.name+': '+(e&&e.user?e.message:'could not be read ('+((e&&e.message)||e)+')'))}}
   IM.busy=false;impBuild()}
+/* A text file over 25 MB is read in pieces of about 20 MB, each cut at the end of a line. CSV pieces get the header row again. */
+async function impBig(f){
+  const MB=1024*1024,PIECE=20*MB,ALL=200*MB,U=m=>({user:1,message:m});
+  if(f.size>ALL)throw U('This file is over 200 MB, which is too big to read here. Export only the tasks you need.');
+  const hb=new Uint8Array(await f.slice(0,65536).arrayBuffer()),hs=String.fromCharCode(...hb.subarray(0,8));
+  if(hs.startsWith('PK')||hs.startsWith('%PDF')||hs.startsWith('\xD0\xCF\x11\xE0'))throw U('Excel, Word and PDF files over 25 MB cannot be split here. Export the tasks as CSV and drop that instead.');
+  const head=new TextDecoder().decode(hb).replace(/^\uFEFF/,'');
+  if(/^\s*[\[{]/.test(head)){let jl=false;try{const l=head.split('\n')[0];jl=/^\s*\{/.test(l)&&!!JSON.parse(l)}catch(e){}
+    if(!jl)throw U('A JSON file this big cannot be split safely. Export it as CSV, or as one task per line (JSON Lines), and drop that instead.')}
+  const isCsv=/\.(csv|tsv)$/i.test(f.name),out=[];let pos=0,k=0,header=null;
+  while(pos<f.size){
+    let end=Math.min(pos+PIECE,f.size),u8=new Uint8Array(await f.slice(pos,end).arrayBuffer());
+    if(end<f.size){let i=u8.length-1;while(i>0&&u8[i]!==10)i--;if(i>0){u8=u8.subarray(0,i+1);end=pos+i+1}}
+    pos=end;k++;let piece=u8;
+    if(isCsv){if(k===1){const nl=u8.indexOf(10);header=nl>0?u8.slice(0,nl+1):null}else if(header){piece=new Uint8Array(header.length+u8.length);piece.set(header);piece.set(u8,header.length)}}
+    out.push({name:f.name+' (piece '+k+')',file:f.name,ex:await IMP.extract(f.name,piece)})}
+  out[0].ex.bigNote='This file is over 25 MB, so it was read in '+out.length+' pieces'+(isCsv?' (the header row was repeated for each).':'.');
+  return out}
 async function impPaste(){
   const v=($('#imptxt')||{}).value||'';if(!v.trim()){toast('Paste some text first');return}
   IM.errs=[];IM.done=null;IM.ex=IM.ex.filter(x=>x.name!=='pasted text');
   try{IM.ex.push({name:'pasted text',ex:await IMP.extract('pasted.txt',new TextEncoder().encode(v))})}catch(e){IM.errs.push(e&&e.user?e.message:'Could not read that text')}
   impBuild()}
 function impBuild(){
-  const tasks=[],notes=[],skipped=[],fm=[];
+  IM.split=null;const tasks=[],notes=[],skipped=[],fm=[];
   IM.ex.forEach(({name,ex})=>{let r;try{r=IMP.analyse(ex,{flip:IM.opts.flip,def:IM.opts.def})}catch(e){IM.errs.push(name+': '+((e&&e.message)||e));return}
+    if(ex.bigNote)r.notes.unshift(ex.bigNote);
     const pf=IM.ex.length>1?name+': ':'';fm.push(r.fmt||ex.label);
     r.tasks.forEach(t=>{t.file=name;tasks.push(t)});r.notes.forEach(n=>notes.push(pf+n));r.skipped.forEach(s=>skipped.push({...s,file:name}))});
   IM.rows=IMP.prepare(tasks,impLive(),{def:IM.opts.def});
   IM.rows.forEach(r=>{r.inc=!r.dupIn&&(!r.dup||(IM.opts.dup==='update'&&!r.dup.same))});
   IM.notes=notes;IM.skipped=skipped;IM.fmt=[...new Set(fm)].join(' + ');
-  if(IM.rows.truncated)IM.notes.push('Only the first 2000 tasks were read ('+IM.rows.truncated+' more were left out). Split the file to import the rest.');
+  if(IM.rows.truncated)IM.notes.push('Only the first '+IMP.HARDTASKS+' tasks were read ('+IM.rows.truncated+' more were left out). Split the file yourself and import the rest in a second go.');
   if(!IM.rows.length&&!IM.errs.length)IM.errs.push('No tasks were found in that. Check the format examples below, or paste the text into the box.');
   render(false)}
 function impEdit(t){
@@ -1205,19 +1250,37 @@ function impEdit(t){
   else if(f==='urgency')r.urgency=t.value===''?null:Math.max(0,Math.min(100,+t.value));
   render(false)}
 function impAllGroup(){const v=(($('#impag')||{}).value||'').trim().slice(0,80);if(!v)return;IM.rows.forEach(r=>{if(r.inc)r.group=v});render(false)}
+/* A big import is split into parts of at most IMP.PARTMAX tasks. The program proposes the cuts; the person may move them, but Confirm only works when every cut and part is allowed. */
+function impSplit(){if(!IM.rows.length||IM.rows.length<=IMP.PARTMAX){IM.split=null;return null}
+  if(!IM.split)IM.split={cuts:IMP.splitAuto(IM.rows,IMP.PARTMAX),confirmed:false,ranges:[],part:0};return IM.split}
+function impSplitPanel(SP){
+  const R=IM.rows,n=R.length,M=IMP.PARTMAX,cs=[0,...SP.cuts,n],chk=IMP.splitCheck(R,SP.cuts,M),k=cs.length-1;
+  const parts=cs.slice(1).map((e,i)=>{const a=cs[i],gs=[...new Set(R.slice(a,e).map(r=>r.group))];return{a,e,size:e-a,gs}});
+  const badP=p=>!(p.size>=1&&p.size<=M);
+  const bar=parts.map((p,i)=>`<div class="imp-seg${badP(p)?' bad':''}" style="flex:${Math.max(p.size||0,n*.04)}"><b>Part ${i+1}</b><small>${Number.isFinite(p.size)?p.size:'?'}</small></div>`).join('');
+  const kind=c=>!IMP.cutOk(R,c,M)?'<span class="tg w">not allowed</span>':R[c].group!==R[c-1].group?'<span class="meta">between groups</span>':'<span class="meta">inside one very large group</span>';
+  const list=parts.map((p,i)=>`<div class="imp-part"><b>Part ${i+1}</b><span>tasks ${Number.isFinite(p.a)?p.a+1:'?'}–${Number.isFinite(p.e)?p.e:'?'}</span><span class="c${badP(p)?' y':''}">${Number.isFinite(p.size)?p.size:'?'} task${p.size===1?'':'s'}</span><span class="meta">${p.gs.slice(0,3).map(esc).join(', ')}${p.gs.length>3?` and ${p.gs.length-3} more`:''}</span></div>`
+    +(i<k-1?`<div class="imp-cut"><span class="meta">Cut after task</span><button class="btn" data-imp="cut:${i}:-1" aria-label="Move cut ${i+1} earlier">◀</button><input id="impcut${i}" class="imp-in" type="number" min="1" max="${n-1}" data-impcut="${i}" value="${Number.isFinite(SP.cuts[i])?SP.cuts[i]:''}" aria-label="Cut ${i+1}: after task number"><button class="btn" data-imp="cut:${i}:1" aria-label="Move cut ${i+1} later">▶</button>${kind(SP.cuts[i])}</div>`:'')).join('');
+  return `<div class="card imp-split"><h3>This is a big import: ${n} tasks</h3>
+    <p class="meta">One import takes at most ${M} tasks, so this one needs ${k} parts. The program chose the cuts: between groups wherever it could, so a group stays in one part. You can move a cut, but you can only confirm once every cut and every part is allowed.</p>
+    <div class="imp-bar">${bar}</div><div class="imp-parts">${list}</div>
+    ${chk.ok?'<div class="imp-ok">This split is allowed.</div>':`<div class="imp-err">${chk.why.map(esc).join('<br>')}</div>`}
+    <div class="imp-acts"><button class="btn pri" data-imp="cutok" ${chk.ok?'':'disabled'}>Confirm split into ${k} parts</button><button class="btn" data-imp="cutauto">Reset to the suggested split</button><button class="btn" data-imp="clear">Cancel</button><span class="meta">Each part is imported on its own, with its own restore point and Undo.</span></div></div>`}
 async function impGo(){
-  const rows=IM.rows.filter(r=>r.inc);if(!rows.length){toast('Nothing is ticked');return}
+  const sp=IM.split&&IM.split.confirmed?IM.split:null,P=sp?sp.ranges[sp.part]:[0,IM.rows.length],rows=IM.rows.slice(P[0],P[1]).filter(r=>r.inc);if(!rows.length){toast('Nothing is ticked');return}
   const adds=[],updates=[];
   rows.forEach(r=>{if(r.dup&&IM.opts.dup==='update')updates.push({id:r.dup.id,status:r.status,progress:r.progress,urgency:r.urgency});else adds.push({group:r.group,text:r.text,status:r.status,progress:r.progress,urgency:r.urgency})});
   IM.busy=true;render(false);
   try{
     const res=await(await fetch('/api/import',{method:'POST',body:JSON.stringify({adds,updates})})).json();if(!res.ok)throw new Error('no');
-    IM.done={added:res.added,updated:res.updated};IM.ex=[];IM.rows=[];IM.notes=[];IM.skipped=[];IM.errs=[];
+    IM.done={added:res.added,updated:res.updated,left:0};
+    if(sp&&sp.part+1<sp.ranges.length){sp.part++;IM.done.left=sp.ranges.length-sp.part;IM.errs=[]}
+    else{IM.ex=[];IM.rows=[];IM.notes=[];IM.skipped=[];IM.errs=[];IM.split=null}
     load.h=undefined;await load();
-    toast(`Imported ${res.added} new task${res.added===1?'':'s'}${res.updated?`, updated ${res.updated}`:''}`,restoreLatest,'↶ Undo import')}
+    toast(`Imported ${res.added} new task${res.added===1?'':'s'}${res.updated?`, updated ${res.updated}`:''}${IM.done.left?` (${IM.done.left} part${IM.done.left===1?'':'s'} left)`:''}`,restoreLatest,'↶ Undo import')}
   catch(e){toast('The import failed, so nothing was changed')}
   IM.busy=false;render(false)}
-function impClear(){IM.ex=[];IM.rows=[];IM.notes=[];IM.skipped=[];IM.errs=[];IM.done=null;IM.showAll=false;render(false)}
+function impClear(){IM.split=null;IM.ex=[];IM.rows=[];IM.notes=[];IM.skipped=[];IM.errs=[];IM.done=null;IM.showAll=false;render(false)}
 function impTpl(k){
   const m={csv:['task-import-example.csv','text/csv',IMP.TPL.csv],json:['task-import-example.json','application/json',IMP.TPL.json],txt:['task-import-example.txt','text/plain',IMP.TPL.txt]}[k];if(!m)return;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m[2]],{type:m[1]+';charset=utf-8'}));a.download=m[0];a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
@@ -1278,7 +1341,7 @@ const IMP_DOC=`
     <div><h5 class="no">Cannot be fixed</h5><ul>
       <li>Scanned PDFs and images: there is no text to read. Paste the text instead</li>
       <li>Password-protected files, and old .doc / .xls (save as .docx / .xlsx)</li>
-      <li>Files over 25 MB, or over 2000 tasks: split them</li>
+      <li>Excel, Word or PDF files over 25 MB: export them as CSV first (bigger text files, and lists over 2000 tasks, are split for you)</li>
       <li>PDF tables come out as plain lines, so check groups and statuses in the preview</li>
       <li>Anything the file does not say: a task with no status is "to do"</li></ul>
       <h5 class="sf">Safe by design</h5><ul>
@@ -1287,7 +1350,7 @@ const IMP_DOC=`
   </div>
 </div>`;
 function vImport(){
-  const R=IM.rows,inc=R.filter(r=>r.inc).length,upd=R.filter(r=>r.inc&&r.dup&&IM.opts.dup==='update').length,add=inc-upd;
+  const SP=impSplit(),part=SP&&SP.confirmed?SP.ranges[SP.part]:[0,IM.rows.length],R=IM.rows.slice(part[0],part[1]),inc=R.filter(r=>r.inc).length,upd=R.filter(r=>r.inc&&r.dup&&IM.opts.dup==='update').length,add=inc-upd;
   const lim=IM.showAll?R.length:Math.min(R.length,300),gs={};R.forEach(r=>{(gs[r.group]=gs[r.group]||{n:0,p:projOf(r.group)}).n++});
   const grps=[...new Set(impLive().map(x=>x.group))];
   const drop=`<div class="card imp-top"><h3>Import tasks</h3>
@@ -1298,12 +1361,12 @@ function vImport(){
     <div class="imp-acts"><button class="btn pri" data-imp="paste">Read pasted text</button>${IM.ex.length||R.length?'<button class="btn" data-imp="clear">Clear</button>':''}</div>
     ${IM.busy?'<p class="meta imp-busy">Reading…</p>':''}
     ${IM.errs.map(e=>`<div class="imp-err">${esc(e)}</div>`).join('')}
-    ${IM.done?`<div class="imp-ok">Imported ${IM.done.added} new task${IM.done.added===1?'':'s'}${IM.done.updated?` and updated ${IM.done.updated}`:''}. <button class="btn" data-tab="projects">Open Projects</button> <span class="meta">Use Undo in the message at the bottom, or restore from Activity, to reverse it.</span></div>`:''}
+    ${IM.done?`<div class="imp-ok">Imported ${IM.done.added} new task${IM.done.added===1?'':'s'}${IM.done.updated?` and updated ${IM.done.updated}`:''}. ${IM.done.left?`<b>${IM.done.left} part${IM.done.left===1?'':'s'} still to import below.</b>`:''}<button class="btn" data-tab="projects">Open Projects</button> <span class="meta">Use Undo in the message at the bottom, or restore from Activity, to reverse it.</span></div>`:''}
   </div>`;
   let prev='';
   if(R.length){
     const fx=R.filter(r=>r.fixed).length,dups=R.filter(r=>r.dup).length;
-    prev=`<div class="card imp-prev"><div class="imp-sum"><h3 style="margin:0">Preview</h3><span class="meta">${esc(IM.fmt)} · ${R.length} task${R.length===1?'':'s'} found</span></div>
+    prev=`<div class="card imp-prev"><div class="imp-sum"><h3 style="margin:0">Preview${SP&&SP.confirmed?` · part ${SP.part+1} of ${SP.ranges.length}`:''}</h3><span class="meta">${esc(IM.fmt)} · ${R.length} task${R.length===1?'':'s'} found</span></div>
       <div class="imp-chips"><span class="c g">${add} to add</span>${upd?`<span class="c b">${upd} to update</span>`:''}<span class="c">${dups} already in your list</span><span class="c ${fx?'y':''}">${fx} auto-fixed</span><span class="c">${IM.skipped.length} line${IM.skipped.length===1?'':'s'} skipped</span></div>
       <div class="imp-opts">
         <div><span class="meta">If a task already exists</span><div class="pills"><button class="pill ${IM.opts.dup==='skip'?'on':''}" data-imp="dup:skip">Skip it</button><button class="pill ${IM.opts.dup==='update'?'on':''}" data-imp="dup:update">Update its status and urgency</button></div></div>
@@ -1316,24 +1379,30 @@ function vImport(){
       ${IM.skipped.length?`<details class="imp-notes"><summary>${IM.skipped.length} line${IM.skipped.length===1?'':'s'} skipped</summary><ul>${IM.skipped.slice(0,60).map(s=>`<li>${s.ln?'Line '+s.ln+': ':''}${esc(s.why)}${s.text?' <span class="meta">'+esc(s.text)+'</span>':''}</li>`).join('')}</ul></details>`:''}
       <div class="imp-grp">${Object.keys(gs).map(g=>`<span class="c">${esc(g)} <b>${gs[g].n}</b> <span class="meta">→ ${esc(gs[g].p)}</span></span>`).join('')}</div>
       <div class="imp-rows"><div class="imp-row imp-head"><span></span><span>Group</span><span>Task</span><span>Status</span><span>%</span><span>Urgency</span><span></span></div>
-      ${R.slice(0,lim).map((r,i)=>`<div class="imp-row${r.inc?'':' off'}"><input type="checkbox" data-impedit="${i}:inc" ${r.inc?'checked':''} aria-label="Include this task">
+      ${R.slice(0,lim).map((r,j)=>{const i=part[0]+j;return `<div class="imp-row${r.inc?'':' off'}"><input type="checkbox" data-impedit="${i}:inc" ${r.inc?'checked':''} aria-label="Include this task">
         <input id="ie${i}g" class="imp-in c-g" list="impgl" data-impedit="${i}:group" value="${esc(r.group)}" aria-label="Group">
         <input id="ie${i}t" class="imp-in c-t" data-impedit="${i}:text" value="${esc(r.text)}" aria-label="Task">
         <select class="imp-in c-s" data-impedit="${i}:status" aria-label="Status">${[['todo','To do'],['part','In progress'],['done','Done']].map(([k,l])=>`<option value="${k}" ${r.status===k?'selected':''}>${l}</option>`).join('')}</select>
         <label class="c-p"><small>Progress %</small><input id="ie${i}p" class="imp-in" type="number" min="0" max="100" data-impedit="${i}:progress" value="${r.progress}" aria-label="Progress percent"></label>
         <label class="c-u"><small>Urgency</small><input id="ie${i}u" class="imp-in" type="number" min="0" max="100" placeholder="auto" data-impedit="${i}:urgency" value="${r.urgency==null?'':r.urgency}" aria-label="Urgency"></label>
-        <div class="imp-w">${r.dup?`<span class="tg ex">In your list${r.dup.same?': no change':IM.opts.dup==='update'?': will update':': skipped'}</span>`:''}${r.dupIn?'<span class="tg ex">Repeated in file</span>':''}${r.warns.map(w=>`<span class="tg w">${esc(w)}</span>`).join('')}</div></div>`).join('')}</div>
+        <div class="imp-w">${r.dup?`<span class="tg ex">In your list${r.dup.same?': no change':IM.opts.dup==='update'?': will update':': skipped'}</span>`:''}${r.dupIn?'<span class="tg ex">Repeated in file</span>':''}${r.warns.map(w=>`<span class="tg w">${esc(w)}</span>`).join('')}</div></div>`}).join('')}</div>
       ${R.length>lim?`<p class="meta">Showing the first ${lim} of ${R.length}. <button class="btn" data-imp="showall">Show all</button> All ticked rows are imported either way.</p>`:''}
-      <div class="imp-acts"><button class="btn pri" data-imp="go" ${inc&&!IM.busy?'':'disabled'}>Import ${add} new${upd?` and update ${upd}`:''}</button><button class="btn" data-imp="clear">Cancel</button><span class="meta">A restore point is saved first, so one Undo reverses all of it.</span></div>
+      <div class="imp-acts"><button class="btn pri" data-imp="go" ${inc&&!IM.busy?'':'disabled'}>${SP&&SP.confirmed?`Import part ${SP.part+1} of ${SP.ranges.length}: `:'Import '}${add} new${upd?` and update ${upd}`:''}</button>${SP&&SP.confirmed&&SP.part===0?'<button class="btn" data-imp="cutback">Change split</button>':''}<button class="btn" data-imp="clear">Cancel</button><span class="meta">A restore point is saved first, so one Undo reverses all of it.</span></div>
     </div>`}
-  return `<div class="imp">${drop}${prev}${IMP_DOC}</div>`}
+  return `<div class="imp">${drop}${SP&&!SP.confirmed?impSplitPanel(SP):prev}${IMP_DOC}</div>`}
 function impClick(el){
   const a=el.dataset.imp;
   if(a==='paste')impPaste();else if(a==='clear')impClear();else if(a==='go')impGo();else if(a==='allgroup')impAllGroup();
   else if(a==='showall'){IM.showAll=true;render(false)}
+  else if(a==='cutauto'&&IM.split){IM.split.cuts=IMP.splitAuto(IM.rows,IMP.PARTMAX);render(false)}
+  else if(a==='cutback'&&IM.split){IM.split.confirmed=false;render(false)}
+  else if(a==='cutok'&&IM.split){const c=IMP.splitCheck(IM.rows,IM.split.cuts,IMP.PARTMAX);if(!c.ok){toast('That split is not allowed yet');return}
+    const e=[0,...IM.split.cuts,IM.rows.length];IM.split.ranges=e.slice(1).map((x,i)=>[e[i],x]);IM.split.part=0;IM.split.confirmed=true;render(false)}
+  else if(a.startsWith('cut:')&&IM.split){const[,k,d]=a.split(':');IM.split.cuts[+k]=IMP.splitStep(IM.rows,IM.split.cuts,+k,+d,IMP.PARTMAX);render(false)}
   else if(a.startsWith('tpl:'))impTpl(a.slice(4));
   else if(a.startsWith('dup:')){IM.opts.dup=a.slice(4);impBuild()}
   else if(a.startsWith('flip:')){IM.opts.flip=a.slice(5)==='1';impBuild()}}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.impcut!==undefined&&IM.split){const v=parseInt(t.value,10);IM.split.cuts[+t.dataset.impcut]=Number.isFinite(v)?v:NaN;render(false)}});
 document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('#impdrop')){e.preventDefault();e.target.closest('#impdrop').classList.add('over')}});
 document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#impdrop');if(d)d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#impdrop');if(d&&e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();d.classList.remove('over');impFiles(e.dataTransfer.files)}});
