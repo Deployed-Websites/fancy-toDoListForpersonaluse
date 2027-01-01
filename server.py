@@ -138,6 +138,33 @@ class Q(http.server.BaseHTTPRequestHandler):
                         else:x["urgency"]=round(max(0,min(100,float(d["value"]))),1)
                         _save(F,t)
                 return s._j({"ok":1})
+            if s.path.startswith("/api/import"):  # bulk add / update from a file: one restore point, one save, one history entry
+                ST=("todo","part","done")
+                def _pr(v):
+                    try:return max(0,min(100,int(round(float(v)))))
+                    except (TypeError,ValueError):return None
+                def _ur(v):
+                    try:return None if v is None or v=="" else round(max(0,min(100,float(v))),1)
+                    except (TypeError,ValueError):return None
+                _backup(force=True);nid=max([y["id"] for y in t]+[-1]);made=0;changed=0;by={x["id"]:x for x in t}
+                for a in (d.get("adds") or [])[:2000]:
+                    txt=str(a.get("text","")).strip()[:300];g=str(a.get("group","")).strip()[:80]
+                    if not txt or not g:continue
+                    st=a.get("status") if a.get("status") in ST else "todo";q=_pr(a.get("progress"))
+                    nid+=1;x={"id":nid,"group":g,"text":txt,"status":st,"progress":100 if st=="done" else 0 if st=="todo" else max(1,min(99,50 if q is None else q))}
+                    u=_ur(a.get("urgency"))
+                    if u is not None:x["urgency"]=u
+                    t.insert(max([i for i,y in enumerate(t) if y["group"]==g]+[len(t)-1])+1,x);made+=1
+                for c in (d.get("updates") or [])[:2000]:
+                    x=by.get(c.get("id"))
+                    if not x or x.get("deleted"):continue
+                    st=c.get("status") if c.get("status") in ST else x["status"];q=_pr(c.get("progress"));old=x.get("progress",100 if x["status"]=="done" else 50 if x["status"]=="part" else 0)
+                    pg=100 if st=="done" else 0 if st=="todo" else max(1,min(99,x.get("progress",50) if q is None else q));ch=False
+                    if x["status"]!=st or old!=pg:x["status"]=st;x["progress"]=pg;ch=True
+                    u=_ur(c.get("urgency"))
+                    if u is not None and x.get("urgency")!=u:x["urgency"]=u;ch=True
+                    changed+=1 if ch else 0
+                _save(F,t);_log(t,{"id":None,"text":f"Imported {made} new task(s), updated {changed}","group":"","from":None,"to":None,"kind":"import"});return s._j({"ok":1,"added":made,"updated":changed})
             if s.path.startswith("/api/batch"):  # revert several tasks at once (one backup, each change logged)
                 _backup(force=True);by={x["id"]:x for x in t}
                 for c in d["changes"]:

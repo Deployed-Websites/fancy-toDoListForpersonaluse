@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gl8rd1i1T/jEQp8W1opOYHpj6NylruZpDIAJKNOtLWc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Task Dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-39lf/Ya5nmQou9Y8lK1qTNw71MkXD9BTTYwXdL+1aao='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Task Dashboard</title>
 <style>
 :root{--bg:#0d0e13;--s1:#151722;--s2:#1b1e2c;--bd:#262a3d;--tx:#e8eaf4;--mu:#8a90aa;--ac:#7c8cff;--done:#34d399;--part:#fbbf24;--todo:#4b5570;--r:14px}
 *{box-sizing:border-box}
@@ -145,6 +145,45 @@ img,svg{max-width:100%}
 #gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg,#0f1218);z-index:50}#gate[hidden]{display:none}
 #gate form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;padding:28px;border-radius:16px;background:var(--card,#181c25);box-shadow:0 10px 40px rgba(0,0,0,.35)}
 #gate h2{margin:0 0 2px;font-size:22px}#gate input{padding:12px 14px;border-radius:10px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font:inherit;font-size:16px}#gate .bad{color:#ef6a6a}
+/*IMP-CSS*/
+.imp{display:flex;flex-direction:column;gap:16px;min-width:0}.imp h3{margin:0 0 4px;font-size:16px}.imp h4{margin:0 0 10px;font-size:14px}.imp h4 small{color:var(--mu);font-weight:400;font-size:11.5px;margin-left:6px}
+.imp-drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 16px;border:2px dashed var(--bd);border-radius:12px;background:rgba(124,140,255,.04);cursor:pointer;text-align:center;transition:.15s;margin-bottom:12px}
+.imp-drop:hover,.imp-drop.over{border-color:var(--ac);background:rgba(124,140,255,.1)}.imp-drop .ic{font-size:22px;color:var(--ac)}.imp-drop span{color:var(--mu);font-size:12.5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px}.chips i{font-style:normal;font-size:11px;padding:2px 9px;border:1px solid var(--bd);border-radius:20px;color:var(--mu);background:var(--s1)}
+.imp textarea{width:100%;background:var(--s1);border:1px solid var(--bd);border-radius:10px;color:var(--tx);padding:10px 12px;font:12.5px/1.5 Consolas,monospace;resize:vertical;min-height:84px}
+.imp-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.imp-busy{margin:10px 0 0}
+.imp-err{margin-top:10px;padding:9px 12px;border-radius:9px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.35);color:#fca5a5;font-size:12.5px}
+.imp-ok{margin-top:10px;padding:10px 12px;border-radius:9px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);color:#6ee7b7;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.imp-sum{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+.imp-chips,.imp-grp{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.c{display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 10px;border-radius:20px;background:var(--s2);border:1px solid var(--bd);color:var(--mu)}
+.c.g{color:#6ee7b7;border-color:rgba(52,211,153,.4)}.c.b{color:#93c5fd;border-color:rgba(96,165,250,.4)}.c.y{color:#fde68a;border-color:rgba(251,191,36,.4)}.c b{color:var(--tx)}
+.imp-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px;margin:12px 0;padding:12px;background:var(--s1);border:1px solid var(--bd);border-radius:10px}.imp-opts>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.imp-inl{display:flex;gap:6px;min-width:0}.imp-inl .imp-in{flex:1;min-width:0}
+.imp-in{background:var(--s2);border:1px solid var(--bd);border-radius:7px;color:var(--tx);padding:5px 8px;font:inherit;font-size:12.5px;min-width:0;width:100%}.imp-in:focus{outline:none;border-color:var(--ac)}
+.imp-notes{margin:6px 0;font-size:12.5px;color:var(--mu)}.imp-notes summary{cursor:pointer}.imp-notes ul{margin:6px 0 0;padding-left:18px;line-height:1.6}
+.imp-rows{margin-top:10px;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.imp-row{display:grid;grid-template-columns:28px minmax(110px,.8fr) minmax(160px,2fr) 112px 64px 72px;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--bd)}.imp-row:last-child{border-bottom:0}
+.imp-row.off{opacity:.5}.imp-row .imp-w{grid-column:2/-1;display:flex;gap:5px;flex-wrap:wrap}.imp-w:empty{display:none}
+.imp-head{background:var(--s2);color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.tg{font-size:11px;padding:1px 8px;border-radius:12px;background:var(--s2);border:1px solid var(--bd);color:var(--mu)}.tg.w{color:#fde68a;border-color:rgba(251,191,36,.35)}.tg.ex{color:#93c5fd;border-color:rgba(96,165,250,.35)}
+.imp-flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}.imp-flow .st{flex:1;min-width:120px;background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;font-size:13px}.imp-flow .st b{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--ac);color:#0b0c14;align-items:center;justify-content:center;font-size:11px;margin-right:7px}
+.imp-flow .st small{display:block;color:var(--mu);font-size:11.5px;margin-top:3px}.imp-flow i{align-self:center;color:var(--mu);font-style:normal}
+.imp-fmts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.imp-f{display:flex;flex-direction:column;gap:10px;min-width:0}.imp-f ul,.imp-tol ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.65;color:var(--mu)}.imp-f button{align-self:flex-start;margin-top:auto}
+.imp code{background:var(--s2);border:1px solid var(--bd);border-radius:5px;padding:0 5px;font-size:11.5px}
+.imp-tbl{display:grid;grid-template-columns:1.2fr 1.1fr 1fr .7fr 1fr;border:1px solid var(--bd);border-radius:8px;overflow:hidden;font-size:11.5px}.imp-tbl>div{padding:6px 8px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);min-width:0;overflow-wrap:anywhere}
+.imp-tbl .h{background:var(--s2);font-weight:600}.imp-tbl .h em{display:block;font-weight:400;font-style:normal;color:var(--mu);font-size:10.5px}.imp-tbl .h.req{color:var(--ac)}.imp-tbl .mu{color:var(--mu);font-style:italic}
+.imp-tbl .s.p{color:var(--part)}.imp-tbl .s.d{color:var(--done)}.imp-tbl .s.t{color:var(--mu)}
+.imp-doc{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.9}.imp-doc .hd{font-weight:600}.imp-doc .tg{margin-right:8px;font-weight:400}
+.imp-doc .mk{margin-right:6px}.imp-doc .a1{color:#93c5fd;border-bottom:1px dashed #93c5fd}.imp-doc .a2{color:#fdba74;border-bottom:1px dashed #fdba74}.imp-doc .key{margin-top:4px;padding-top:6px;border-top:1px solid var(--bd);display:flex;gap:14px;font-size:11px;color:var(--mu);flex-wrap:wrap}
+.imp-code{margin:0;background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;font:11.5px/1.5 Consolas,monospace;color:#c9d1f0;overflow-x:auto;max-width:100%}
+.imp-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}.imp-tol h5{margin:0 0 6px;font-size:12.5px}.imp-tol h5.ok{color:var(--done)}.imp-tol h5.no{color:#f87171}.imp-tol h5.sf{color:var(--ac);margin-top:12px}
+.imp-row label{display:block;min-width:0}.imp-row label small{display:none;color:var(--mu);font-size:10.5px;margin-bottom:2px}
+@media(max-width:720px){
+  .imp-row{grid-template-columns:28px 1fr 1fr 1fr}.imp-row.imp-head{display:none}
+  .imp-row .c-g{grid-column:2/-1}.imp-row .c-t{grid-column:1/-1}.imp-row .c-s{grid-column:1/3;align-self:end}.imp-row .imp-w{grid-column:1/-1}.imp-row label small{display:block}
+  .imp-flow i{display:none}.imp-flow .st{min-width:calc(50% - 6px)}.imp-fmts{grid-template-columns:1fr}.imp-tbl{font-size:10.5px}
+}
+/*END-IMP-CSS*/
 </style></head><body><div id="gate" hidden><form id="gform" autocomplete="on"><h2>Task dashboard</h2><p id="gmsg" class="meta">Sign in to open your tasks.</p><input id="gemail" type="email" name="email" autocomplete="username" placeholder="Email" required><input id="gpass" type="password" name="password" autocomplete="current-password" placeholder="Password" required><button id="gbtn" class="btn pri" type="submit">Sign in</button><p class="meta" style="margin:0;font-size:12px">Your password also unlocks the encrypted copy kept in this browser. It is never stored.</p></form></div><div class="wrap">
 <header><h1>📊 Task Dashboard</h1><div style="margin-left:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="pills" id="scale"></div><div class="live" style="margin-left:0"><span class="dot"></span><span id="ago">live</span></div></div></header>
 <nav id="tabs"></nav><p class="hint" id="hint"></p><main id="view"></main></div>
@@ -153,7 +192,7 @@ img,svg{max-width:100%}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RET_DAYS=7,LBL={todo:'To do',part:'In progress',done:'Done'},LLM_ST={todo:'todo',part:'in_progress',done:'done'},W={todo:0,part:.5,done:1},COL={todo:'#4b5570',part:'#fbbf24',done:'#34d399'};
 const PAL=['#7c8cff','#34d399','#f472b6','#fbbf24','#22d3ee','#a78bfa','#fb923c','#60a5fa','#f87171','#2dd4bf','#a3e635'];
-const TABS=[['overview','Overview','Your overall picture. Click a project to go deeper.'],['projects','Projects','Every project in depth. Open one for its full stage-by-stage page.'],['board','Board','Drag tasks between columns to update their status.'],['activity','Activity','What changed and when. Undo any change from here.'],['export','Export','Turn your tasks and notes into a clean summary for an LLM or for a person.']];
+const TABS=[['overview','Overview','Your overall picture. Click a project to go deeper.'],['projects','Projects','Every project in depth. Open one for its full stage-by-stage page.'],['board','Board','Drag tasks between columns to update their status.'],['activity','Activity','What changed and when. Undo any change from here.'],['export','Export','Turn your tasks and notes into a clean summary for an LLM or for a person.'],['import','Import','Drop a file or paste text and it fills in your tasks. You check a preview before anything changes.']];
 const DESC={};
 const PLAN={};
 let T=[],TR=[],D={},H=[],N={},B=[],last=0,S={tab:'overview',proj:null,col:{},noteOpen:{},bproj:'all',pend:false,urgOpen:{},sortU:false,olderOpen:false,recentN:(()=>{try{return+localStorage.getItem('recentN')||10}catch(e){return 10}})()};
@@ -199,6 +238,13 @@ async function fakeApi(url,opts){const p=url.split('?')[0].replace(/^.*\/api\//,
   if(p==='notes'){const n=LSg('td.notes',{});if((d.text||'').trim())n[d.key]=d.text;else delete n[d.key];LSs('td.notes',n);const nts=LSg('td.nts',{});nts[d.key]=lnow();LSs('td.nts',nts);return jres({ok:1})}
   if(p==='restore'){const b=LSg('td.bk',[]).find(x=>'b'+x.ms===d.name);if(!b)return jres({ok:0},404);sBackup(true);LSs('td.tasks',b.tasks.map(x=>({...x,ts:lnow()})));sLog(b.tasks,{id:null,text:'Restored a backup',group:'',from:null,to:null});return jres({ok:1})}
   if(p==='add'){const x={id:newId(),group:d.group,text:(d.text||'').trim(),status:'todo',progress:0,ts:lnow()};if(!x.text)return jres({ok:0},400);sBackup();let i=t.length;t.forEach((y,k)=>{if(y.group===x.group)i=k+1});t.splice(i,0,x);LSs('td.tasks',t);sLog(t,{id:x.id,text:x.text,group:x.group,from:null,to:'todo',pfrom:null,pto:0,kind:'add'});return jres(x)}
+  if(p==='import'){const ST=['todo','part','done'],pr=v=>{const n=Math.round(+v);return isFinite(n)?Math.max(0,Math.min(100,n)):null},ur=v=>v==null||v===''||!isFinite(+v)?null:Math.round(Math.max(0,Math.min(100,+v))*10)/10;
+    sBackup(true);let made=0,changed=0;
+    (d.adds||[]).slice(0,2000).forEach(a=>{const txt=String(a.text||'').trim().slice(0,300),g=String(a.group||'').trim().slice(0,80);if(!txt||!g)return;const st=ST.includes(a.status)?a.status:'todo',q=pr(a.progress),pg=st==='done'?100:st==='todo'?0:Math.max(1,Math.min(99,q==null?50:q));
+      const x={id:newId(),group:g,text:txt,status:st,progress:pg,ts:lnow()},u=ur(a.urgency);if(u!=null)x.urgency=u;let i=t.length;t.forEach((y,k)=>{if(y.group===g)i=k+1});t.splice(i,0,x);made++});
+    (d.updates||[]).slice(0,2000).forEach(c=>{const x=t.find(y=>y.id===c.id&&!y.deleted);if(!x)return;const st=ST.includes(c.status)?c.status:x.status,q=pr(c.progress),pg=st==='done'?100:st==='todo'?0:Math.max(1,Math.min(99,q==null?(x.progress??50):q));let ch=false;
+      if(x.status!==st||(x.progress??(x.status==='done'?100:x.status==='part'?50:0))!==pg){x.status=st;x.progress=pg;ch=true}const u=ur(c.urgency);if(u!=null&&x.urgency!==u){x.urgency=u;ch=true}if(ch){x.ts=lnow();changed++}});
+    LSs('td.tasks',t);sLog(t,{id:null,text:`Imported ${made} new task(s), updated ${changed}`,group:'',from:null,to:null,kind:'import'});return jres({ok:1,added:made,updated:changed})}
   if(p==='urgency'){const x=t.find(y=>y.id===d.id);if(x){sBackup();x.ts=lnow();if(d.value==null)delete x.urgency;else x.urgency=Math.round(Math.max(0,Math.min(100,+d.value))*10)/10;LSs('td.tasks',t)}return jres({ok:1})}
   if(p==='batch'){sBackup(true);const by={};t.forEach(x=>by[x.id]=x);(d.changes||[]).forEach(c=>{const x=by[c.id];if(x){const ns=c.status;sApply(t,x,ns,ns==='done'?100:ns==='todo'?0:Math.max(1,Math.min(99,+c.progress||50)),'revert')}});return jres({ok:1})}
   if(p==='progress'||p==='status'){const x=t.find(y=>y.id===d.id);if(x){if(p==='progress'){const q=Math.max(0,Math.min(100,Math.round(+d.progress)));sApply(t,x,q===0?'todo':q>=100?'done':'part',q,'progress')}else{const ns=d.status;sApply(t,x,ns,ns==='done'?100:ns==='todo'?0:Math.max(1,Math.min(99,Math.round(+d.progress||50))),'status')}}return jres({ok:1})}
@@ -215,7 +261,7 @@ async function fakeApi(url,opts){const p=url.split('?')[0].replace(/^.*\/api\//,
       cur.tasks.forEach(y=>{if(!seen.has(y.id))out.push({...y,ts:lnow()})});LSs('td.tasks',out);evs.forEach(e=>sLog(out,e));sLog(out,{id:null,text:'Reverted to the default list',group:'',from:null,to:null})}
     else return jres({ok:0},400);return jres({ok:1})}
   if(p==='report')return jres({error:'PDF/Word need the local server'},501);return jres({},404)}
-window.fetch=(u,o)=>{if(STATIC&&typeof u==='string'&&u.includes('/api/')){const pr=fakeApi(u,o);if(o&&o.method==='POST'&&/\/api\/(status|progress|add|urgency|batch|restore|notes|delete|undelete|purge|default)/.test(u))pr.then(()=>{SYNCS.pending=true;setSyncSt(SYNCS.st);schedSync()});return pr}return realFetch(u,o)};
+window.fetch=(u,o)=>{if(STATIC&&typeof u==='string'&&u.includes('/api/')){const pr=fakeApi(u,o);if(o&&o.method==='POST'&&/\/api\/(status|progress|add|urgency|batch|restore|notes|delete|undelete|purge|default|import)/.test(u))pr.then(()=>{SYNCS.pending=true;setSyncSt(SYNCS.st);schedSync()});return pr}return realFetch(u,o)};
 
 /* ---------- personal text (project descriptions, plans, urgency rules) comes from the database, or from config.local.json on the tray; it is not in this page ---------- */
 function applyConfig(c){c=c||{};Object.keys(DESC).forEach(k=>delete DESC[k]);Object.assign(DESC,c.desc||{});Object.keys(PLAN).forEach(k=>delete PLAN[k]);Object.assign(PLAN,c.plan||{});
@@ -393,7 +439,7 @@ async function dataImport(f){if(!f)return;try{const j=JSON.parse(await f.text())
   sBackup(true);const cur=LSg('td.tasks',[]),by={};cur.forEach(x=>by[x.id]=x);list.forEach(x=>{if(x&&x.id!=null&&x.text&&x.group&&x.status)by[x.id]={...x,ts:lnow()}});   // merges: tasks not in the file are kept
   LSs('td.tasks',Object.values(by).sort((a,b)=>a.id-b.id));if(j&&!Array.isArray(j)){if(j.notes)LSs('td.notes',{...LSg('td.notes',{}),...j.notes})}
   SYNCS.pending=true;schedSync();load.h=undefined;load();toast('Imported (existing tasks not in the file were kept)')}catch(e){toast('That file is not a valid export')}}
-const dataCard=()=>!STATIC?'':`<div class="card" style="margin-top:16px"><h3>Your data</h3><p class="meta" style="margin:0 0 12px">Your data lives in the database. These are extra copies you can keep yourself. Import adds or updates tasks from a file and never removes others.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-dexport>⬇ Export everything (JSON)</button><label class="btn">⬆ Import<input type="file" id="dimp" accept=".json" hidden></label><button class="btn" data-dreset>↺ Re-download from the database</button></div></div>`;
+const dataCard=()=>!STATIC?'':`<div class="card" style="margin-top:16px"><h3>Your data</h3><p class="meta" style="margin:0 0 12px">Your data lives in the database. These are extra copies you can keep yourself. Import adds or updates tasks from a file and never removes others.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-dexport>⬇ Export everything (JSON)</button><button class="btn" data-tab="import">⬆ Import (JSON, Excel, Word, PDF…)</button><button class="btn" data-dreset>↺ Re-download from the database</button></div></div>`;
 function printReport(){const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print');return}w.document.write(`<!doctype html><title>Progress report</title><style>body{font:13px/1.5 Georgia,serif;margin:28px;color:#111}pre{white-space:pre-wrap;font:12px/1.45 Consolas,monospace}</style><pre>${esc($('#out').value)}</pre>`);w.document.close();w.focus();setTimeout(()=>w.print(),300)}
 
 /* ---------- data ---------- */
@@ -435,7 +481,7 @@ function render(anim=true){
   $('#scale').innerHTML='<span class="meta">Urgency scale</span>'+[['levels','Levels'],['10','0–10'],['100','0–100']].map(([k,l])=>`<button class="pill ${SCALE===k?'on':''}" data-scale="${k}">${l}</button>`).join('');
   $('#hint').textContent=(TABS.find(t=>t[0]===S.tab)||[])[2];
   const v=$('#view');v.className=anim?'view':'';
-  v.innerHTML=({overview:vOverview,projects:vProjects,board:vBoard,activity:vActivity,export:vExport})[S.tab]();
+  v.innerHTML=({overview:vOverview,projects:vProjects,board:vBoard,activity:vActivity,export:vExport,import:vImport})[S.tab]();
   after(anim);if(S.tab==='export')updateOut();
   if(id&&$('#'+id)){const e=$('#'+id);e.focus();try{e.setSelectionRange(pos,pos)}catch(_){}}
   if(S.adding&&$('#addin'))$('#addin').focus();
@@ -663,9 +709,13 @@ document.addEventListener('click',e=>{
   else if(g('excopy')){const v=$('#out').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).catch(()=>{$('#out').select();document.execCommand('copy')}).finally(()=>toast('Copied to clipboard'))}
   else if(g('exdl'))exportDl();
   else if(g('exfile'))exportFile();
+  else if(el=g('imp'))impClick(el);
 });
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(t.id==='dimp'){dataImport(t.files[0]);t.value=''}
+  else if(t.id==='impfile'){const fs=[...t.files];t.value='';impFiles(fs)}
+  else if(d.impedit)impEdit(t);
+  else if(d.impDef!==undefined){IM.opts.def=t.value.trim()||'Imported';impBuild()}
   else if(d.urg||d.urgnum){const id=+(d.urg||d.urgnum),raw=+t.value;setUrg(id,SCALE==='10'?raw*10:raw)}
   else if(d.prog)setProg(+d.prog,+t.value);
   else if(d.exsel){E[d.exsel]=t.value;render(false)}
@@ -686,7 +736,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.id==='addin'){if(e.key==='Enter')addTask(e.target.dataset.addfor,e.target.value);if(e.key==='Escape'){S.adding=null;render(false)}return}
   if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.key==='Escape'&&S.tab==='projects'&&S.proj){S.proj=null;render()}
-  const i='12345'.indexOf(e.key);if(i>-1){S.tab=TABS[i][0];render()}});
+  const i='123456'.indexOf(e.key);if(i>-1){S.tab=TABS[i][0];render()}});
 let dragId=null;
 document.addEventListener('dragstart',e=>{const c=e.target.closest('[data-drag]');if(c){dragId=+c.dataset.drag;c.classList.add('drag')}});
 document.addEventListener('dragend',()=>$$('.drag,.over').forEach(x=>x.classList.remove('drag','over')));
@@ -694,5 +744,599 @@ document.addEventListener('dragover',e=>{const c=e.target.closest('[data-drop]')
 document.addEventListener('drop',e=>{const c=e.target.closest('[data-drop]');if(c&&dragId!=null){e.preventDefault();setSt(dragId,c.dataset.drop);dragId=null}});
 setInterval(()=>{if(!document.hidden)load().catch(()=>{$('#ago').textContent='offline'})},3000);
 setInterval(()=>{if(last)$('#ago').textContent=`live · synced ${Math.max(0,Math.round((Date.now()-last)/1000))}s ago${STATIC?' · '+syncLabel():''}`},1000);
+/*IMP-ENGINE*/
+const IMP=(()=>{
+const MAXB=25*1024*1024,MAXOUT=60*1024*1024,MAXTASKS=2000;
+const lc=s=>String(s==null?'':s).toLowerCase();
+const norm=s=>lc(s).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9%]+/g,' ').trim();
+const clamp=(n,a=0,b=100)=>Math.max(a,Math.min(b,n));
+const uerr=m=>{const e=new Error(m);e.user=true;return e};
+function lev(a,b){if(a===b)return 0;if(Math.abs(a.length-b.length)>3)return 9;const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?0:j}
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){let v=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,d[i-2][j-2]+1);d[i][j]=v}return d[a.length][b.length]}
+const close=(a,b)=>{const n=Math.max(a.length,b.length);return n>=5&&lev(a,b)<=(n>=9?2:1)};
+
+/* ---------- vocabulary ---------- */
+const MK={done:'✅✔✓☑☒🟢💚',part:'🟡🟠◐◑◒◓🔶🔸⏳🔄🚧',todo:'⬜☐□❌⭕⚪🔲🔳'};
+const mark=ch=>{for(const k in MK)if(MK[k].includes(ch))return k;return null};
+const SW={done:['done','complete','completed','finished','finish','closed','resolved','yes','y','true','x','shipped','submitted','accepted','approved','read','checked','ticked','100'],
+ part:['part','progress','partly','partial','partially','partly done','in progress','inprogress','doing','started','wip','ongoing','working','working on it','underway','active','half','halfway','reading','writing','in review'],
+ todo:['todo','to do','not started','notstarted','pending','open','new','planned','backlog','no','n','false','later','waiting','undone','queued','blocked','unread','none','0']};
+const SWW={};for(const k in SW)SW[k].forEach(w=>{if(!/ /.test(w)&&w.length>=5)SWW[w]=k});
+function stat(v,fuzzy=true,minLen=5){
+ if(v===true)return{s:'done'};if(v===false)return{s:'todo'};
+ const t=String(v==null?'':v).trim();if(!t)return null;
+ for(const ch of t){const m=mark(ch);if(m)return{s:m}}
+ const n=norm(t);if(!n)return null;
+ if(/^(not|un)\b/.test(n)||/\bnot (started|done|begun|complete|yet)\b/.test(n))return{s:'todo'};
+ for(const k of ['todo','part','done'])if(SW[k].includes(n))return{s:k};
+ const pad=' '+n+' ';
+ for(const k of ['part','done','todo'])for(const p of SW[k])if(p.length>=4&&pad.includes(' '+p+' '))return{s:k};
+ if(fuzzy)for(const w of n.split(' '))if(w.length>=minLen)for(const k in SWW)if(close(w,k))return{s:SWW[k],fix:true};
+ return null}
+const UW={critical:95,urgent:95,asap:95,blocker:95,immediate:95,now:95,p0:95,high:80,important:80,p1:80,medium:50,med:50,normal:50,moderate:50,p2:50,low:25,minor:25,p3:25,someday:10,optional:10,lowest:10,p4:10};
+function urgWord(v){const n=norm(v);if(n in UW)return UW[n];for(const w of n.split(' '))if(w in UW)return UW[w];if(n.length>=5)for(const w in UW)if(w.length>=5&&close(n,w))return UW[w];return null}
+function prog(v,frac){
+ if(v==null||v==='')return null;const t=String(v).trim();let m=t.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+ if(m&&+m[2]>0)return{n:clamp(Math.round(+m[1]/+m[2]*100)),fix:true};
+ m=t.match(/^(-?\d+(?:[.,]\d+)?)\s*(%?)$/);if(!m)return null;const n=parseFloat(m[1].replace(',','.')),pc=!!m[2];
+ if(!pc&&((frac&&n<=1)||(n>0&&n<1)))return{n:clamp(Math.round(n*100)),fix:true};
+ return{n:clamp(Math.round(n)),fix:n<0||n>100}}
+/* a numeric urgency: s = scale info from the whole column */
+function urgNum(n,sc,flip){
+ if(sc&&sc.mode==='frac')n=n*100;else if(sc&&sc.mode==='5')n=flip?(6-n)*20:n*20;else if(sc&&sc.mode==='10')n=flip?(11-n)*10:n*10;else if(!sc&&n<=10&&n>0)n=n*10;
+ return Math.round(clamp(n)*10)/10}
+function scaleOf(vals){const v=vals.filter(x=>typeof x==='number'&&isFinite(x));if(!v.length)return null;const mx=Math.max(...v);
+ if(mx<=1&&v.some(x=>x!==Math.round(x)))return{mode:'frac'};
+ if(mx<=5&&v.every(x=>x===Math.round(x))&&new Set(v).size>=3)return{mode:'5'};
+ if(mx<=10)return{mode:'10'};return{mode:'100'}}
+
+/* ---------- task records ---------- */
+function mk(group,text,st,pr,ur,ln){return{group:group||'',text,status:st||null,progress:pr==null?null:pr,urgency:ur==null?null:ur,warns:[],fixed:false,ln:ln||0}}
+function fin(t){
+ const w=t.warns;t.text=String(t.text).replace(/\s+/g,' ').trim();
+ if(t.text.length>300){t.text=t.text.slice(0,300);w.push('Title shortened to 300 characters')}
+ if(t.status==='done'){if(t.progress!=null&&t.progress<100){w.push('Marked done but '+t.progress+'%: kept as in progress');t.status='part'}else t.progress=100}
+ else if(t.status==='part'){if(t.progress==null)t.progress=50;else if(t.progress>=100){t.status='done';t.progress=100}else if(t.progress<=0){t.progress=1;w.push('In progress but 0%: set to 1%')}}
+ else if(t.status==='todo'){if(t.progress>0){w.push('To do but '+t.progress+'%: treated as in progress');t.status=t.progress>=100?'done':'part'}else t.progress=0}
+ else{if(t.progress==null){t.status='todo';t.progress=0}else{t.status=t.progress>=100?'done':t.progress>0?'part':'todo';if(t.status==='done')t.progress=100}}
+ if(t.urgency!=null)t.urgency=Math.round(clamp(t.urgency)*10)/10;
+ if(w.length)t.fixed=true;return t}
+
+/* ---------- text helpers ---------- */
+const C1={0x80:'€',0x82:'‚',0x83:'ƒ',0x84:'„',0x85:'…',0x86:'†',0x87:'‡',0x88:'ˆ',0x89:'‰',0x8A:'Š',0x8B:'‹',0x8C:'Œ',0x8E:'Ž',0x91:'‘',0x92:'’',0x93:'“',0x94:'”',0x95:'•',0x96:'–',0x97:'—',0x98:'˜',0x99:'™',0x9A:'š',0x9B:'›',0x9C:'œ',0x9E:'ž',0x9F:'Ÿ'};
+const w1252=u=>new TextDecoder('windows-1252').decode(u).replace(/[\u0080-\u009f]/g,c=>C1[c.charCodeAt(0)]||c);
+function decodeText(u){
+ if(u.length>=3&&u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF)return new TextDecoder('utf-8').decode(u.subarray(3));
+ if(u.length>=2&&u[0]===0xFF&&u[1]===0xFE)return new TextDecoder('utf-16le').decode(u.subarray(2));
+ if(u.length>=2&&u[0]===0xFE&&u[1]===0xFF)return new TextDecoder('utf-16be').decode(u.subarray(2));
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(u)}catch(e){return w1252(u)}}
+function csv(text,d){const rows=[];let r=[],c='',q=false;text=text.replace(/^\uFEFF/,'');
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(q){if(ch==='"'){if(text[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+  else if(ch==='"'&&c==='')q=true;
+  else if(ch===d){r.push(c);c=''}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;r.push(c);c='';rows.push(r);r=[]}
+  else c+=ch}
+ if(c!==''||r.length){r.push(c);rows.push(r)}return rows.filter(x=>x.some(y=>String(y).trim()!==''))}
+function cntDelim(line,d){let n=0,q=false;for(const ch of line){if(ch==='"')q=!q;else if(ch===d&&!q)n++}return n}
+const xmlDec=s=>s.replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&#(\d+);/g,(_,d)=>String.fromCodePoint(+d)).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+
+/* ---------- zip / inflate ---------- */
+async function inflate(u8,fmt){
+ try{const ds=new DecompressionStream(fmt),w=ds.writable.getWriter();w.write(u8).catch(()=>{});w.close().catch(()=>{});const r=ds.readable.getReader(),ch=[];let n=0;
+  for(;;){let x;try{x=await r.read()}catch(e){break}if(x.done)break;ch.push(x.value);n+=x.value.length;if(n>MAXOUT)throw uerr('That file expands to an unreasonable size, so it was not opened.')}
+  const o=new Uint8Array(n);let p=0;for(const c of ch){o.set(c,p);p+=c.length}return o}catch(e){if(e.user)throw e;return new Uint8Array(0)}}
+function zipOpen(buf){
+ const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);let e=-1;
+ for(let i=buf.length-22;i>=Math.max(0,buf.length-65600);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw uerr('This file looks damaged (it is not a valid Office file).');
+ const n=dv.getUint16(e+10,true);let off=dv.getUint32(e+16,true);const files={};
+ for(let k=0;k<n;k++){if(off+46>buf.length||dv.getUint32(off,true)!==0x02014b50)break;
+  const meth=dv.getUint16(off+10,true),csz=dv.getUint32(off+20,true),usz=dv.getUint32(off+24,true),nl=dv.getUint16(off+28,true),xl=dv.getUint16(off+30,true),cl=dv.getUint16(off+32,true),lo=dv.getUint32(off+42,true);
+  files[new TextDecoder().decode(buf.subarray(off+46,off+46+nl))]={meth,csz,usz,lo};off+=46+nl+xl+cl}
+ return{names:Object.keys(files),async get(name){const f=files[name];if(!f)return null;if(f.usz>MAXOUT)throw uerr('A part of this file is too large to open.');
+  const ln=dv.getUint16(f.lo+26,true),lx=dv.getUint16(f.lo+28,true),st=f.lo+30+ln+lx,raw=buf.subarray(st,st+f.csz);
+  return f.meth===0?raw:await inflate(raw,'deflate-raw')},async text(name){const b=await this.get(name);return b?new TextDecoder().decode(b):null}}}
+
+/* ---------- xlsx ---------- */
+const colIdx=s=>{let n=0;for(const ch of s.replace(/[^A-Z]/gi,''))n=n*26+ch.toUpperCase().charCodeAt(0)-64;return n-1};
+const tText=x=>{let o='';for(const m of x.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g))o+=m[1];return xmlDec(o)};
+async function xlsxRead(z){
+ const ss=[];const sx=await z.text('xl/sharedStrings.xml');if(sx)for(const m of sx.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g))ss.push(tText(m[1]));
+ const wb=await z.text('xl/workbook.xml')||'',rel=await z.text('xl/_rels/workbook.xml.rels')||'',tg={};
+ for(const m of rel.matchAll(/<Relationship\b[^>]*>/g)){const id=(m[0].match(/\bId="([^"]*)"/)||[])[1],tt=(m[0].match(/\bTarget="([^"]*)"/)||[])[1];if(id&&tt)tg[id]=tt.replace(/^\/?(xl\/)?/,'xl/')}
+ const sheets=[];let i=0;
+ for(const m of wb.matchAll(/<sheet\b[^>]*>/g)){i++;const nm=xmlDec((m[0].match(/\bname="([^"]*)"/)||[])[1]||'Sheet'+i),rid=(m[0].match(/\br:id="([^"]*)"/)||[])[1];
+  const path=tg[rid]||'xl/worksheets/sheet'+i+'.xml',x=await z.text(path);if(!x)continue;const rows=[];
+  for(const rm of x.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)){const row=[];
+   for(const cm of rm[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){const at=cm[1],body=cm[2]||'',ref=(at.match(/\br="([A-Z]+)\d+"/)||[])[1];if(!ref)continue;const t=(at.match(/\bt="([^"]*)"/)||[])[1];let v=null;
+    const vm=body.match(/<v>([\s\S]*?)<\/v>/);
+    if(t==='s'&&vm)v=ss[+vm[1]]??'';else if(t==='inlineStr')v=tText(body);else if(t==='b'&&vm)v=vm[1]==='1';else if(t==='str'&&vm)v=xmlDec(vm[1]);else if(vm){const n=parseFloat(vm[1]);v=isNaN(n)?xmlDec(vm[1]):n}
+    row[colIdx(ref)]=v}
+   rows.push(Array.from(row,c=>c==null?'':c))}
+  sheets.push({name:nm,rows})}
+ if(!sheets.length)throw uerr('No sheets could be read from this Excel file.');return sheets}
+
+/* ---------- docx ---------- */
+async function docxRead(z){
+ const x=await z.text('word/document.xml');if(!x)throw uerr('No text could be read from this Word file.');
+ const blocks=[];let lines=[];const flush=()=>{if(lines.length){blocks.push({t:'text',text:lines.join('\n')});lines=[]}};
+ const ptext=p=>{let o='';for(const m of p.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\/>|<w:br\/>/g))o+=m[1]!=null?xmlDec(m[1]):(m[0]==='<w:tab/>'?'\t':'\n');return o};
+ const body=x.replace(/^[\s\S]*?<w:body>/,'');
+ for(const m of body.matchAll(/<w:tbl>([\s\S]*?)<\/w:tbl>|<w:p\b[^>]*?(?:\/>|>([\s\S]*?)<\/w:p>)/g)){
+  if(m[1]!=null){flush();const rows=[];for(const rm of m[1].matchAll(/<w:tr\b[^>]*>([\s\S]*?)<\/w:tr>/g)){const r=[];for(const cm of rm[1].matchAll(/<w:tc>([\s\S]*?)<\/w:tc>/g)){let c=[];for(const pm of cm[1].matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p>/g))c.push(ptext(pm[1]).trim());r.push(c.filter(Boolean).join(' '))}rows.push(r)}blocks.push({t:'table',rows});continue}
+  const p=m[2]||'';let tx=ptext(p).replace(/\n+/g,' ').trim();if(!tx)continue;
+  const st=(p.match(/<w:pStyle w:val="([^"]*)"/)||[])[1]||'',hl=st.match(/^(?:Heading|heading|Title)\s*(\d?)/);
+  const nm=p.match(/<w:numPr>[\s\S]*?<\/w:numPr>/),lvl=nm?+((nm[0].match(/<w:ilvl w:val="(\d+)"/)||[])[1]||0):0;
+  const runs=[...p.matchAll(/<w:r\b[^>]*>([\s\S]*?)<\/w:r>/g)].map(r=>r[1]).filter(r=>/<w:t[\s>]/.test(r)),strike=runs.length>0&&runs.every(r=>/<w:strike\b(?![^>]*w:val="(?:0|false)")/.test(r));
+  if(hl)lines.push('#'.repeat(Math.min(6,+hl[1]||1))+' '+tx);
+  else if(nm||/^List/i.test(st))lines.push('  '.repeat(lvl)+'- '+(strike?'~~'+tx+'~~':tx));
+  else lines.push(strike?'~~'+tx+'~~':tx)}
+ flush();return blocks}
+
+/* ---------- pdf ---------- */
+const lat=u=>{let s='';for(let i=0;i<u.length;i+=16384)s+=String.fromCharCode.apply(null,u.subarray(i,i+16384));return s};
+function cmapParse(t){const m=new Map();let w=1;const cs=t.match(/begincodespacerange\s*<([0-9a-fA-F]+)>/);if(cs&&cs[1].length>=4)w=2;
+ const u16=h=>{let o='';for(let i=0;i+3<h.length+1;i+=4)o+=String.fromCharCode(parseInt(h.substr(i,4).padEnd(4,'0'),16));return o};
+ for(const b of t.matchAll(/beginbfchar([\s\S]*?)endbfchar/g))for(const p of b[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]*)>/g))m.set(parseInt(p[1],16),u16(p[2]));
+ for(const b of t.matchAll(/beginbfrange([\s\S]*?)endbfrange/g))for(const p of b[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(?:<([0-9a-fA-F]*)>|\[([^\]]*)\])/g)){
+  const lo=parseInt(p[1],16),hi=parseInt(p[2],16);if(hi-lo>70000)continue;
+  if(p[3]!=null){const base=u16(p[3]);for(let c=lo;c<=hi;c++){const ch=base.slice(0,-1)+String.fromCharCode(base.charCodeAt(base.length-1)+(c-lo));m.set(c,ch)}}
+  else{const items=[...p[4].matchAll(/<([0-9a-fA-F]*)>/g)].map(x=>u16(x[1]));for(let c=lo;c<=hi&&c-lo<items.length;c++)m.set(c,items[c-lo])}}
+ return{m,w}}
+async function pdfRead(u8){
+ const s=lat(u8);if(/\/Encrypt\s*(?:\d+\s+\d+\s+R|<<)/.test(s))throw uerr('This PDF is password-protected. Remove the password, or export it as Word, CSV or JSON.');
+ const objs=new Map(),re=/(\d+)\s+(\d+)\s+obj\b/g;let m;
+ while((m=re.exec(s))){const id=+m[1],st=re.lastIndex,en=s.indexOf('endobj',st),body=s.slice(st,en<0?s.length:en);let dict=body,data=null;const si=body.indexOf('stream');
+  if(si>=0&&/^\s*<</.test(body)){dict=body.slice(0,si);let a=st+si+6;if(s[a]==='\r')a++;if(s[a]==='\n')a++;let b=s.indexOf('endstream',a);if(b<0)b=en<0?s.length:en;let e2=b;if(s[e2-1]==='\n')e2--;if(s[e2-1]==='\r')e2--;data=u8.subarray(a,e2)}
+  objs.set(id,{dict,data});re.lastIndex=en<0?s.length:en+6}
+ const a85=u=>{let t=lat(u).replace(/^\s*<~/,'');const e=t.indexOf('~>');if(e>=0)t=t.slice(0,e);t=t.replace(/\s+/g,'');const out=[];let g=[];
+  const flush=k=>{let v=0;for(let i=0;i<5;i++)v=v*85+((g[i]??117)-33);for(let i=0;i<k-1;i++)out.push((v>>>(24-8*i))&255)};
+  for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);if(c===122&&!g.length){out.push(0,0,0,0);continue}g.push(c);if(g.length===5){flush(5);g=[]}}
+  if(g.length>1)flush(g.length);return Uint8Array.from(out)};
+ const hexd=u=>{const t=lat(u).replace(/>.*$/s,'').replace(/\s+/g,'');const o=[];for(let i=0;i<t.length;i+=2)o.push(parseInt(t.substr(i,2).padEnd(2,'0'),16));return Uint8Array.from(o)};
+ const cache=new Map(),dec=async o=>{if(!o||!o.data)return null;if(cache.has(o))return cache.get(o);let d=o.data;const fm=o.dict.match(/\/Filter\s*(\[[^\]]*\]|\/\w+)/);
+  if(fm)for(const f of fm[1].match(/\/\w+/g)||[]){if(/^\/(?:FlateDecode|Fl)$/.test(f))d=await inflate(d,'deflate');else if(/^\/(?:ASCII85Decode|A85)$/.test(f))d=a85(d);else if(/^\/(?:ASCIIHexDecode|AHx)$/.test(f))d=hexd(d);else{d=null;break}}
+  cache.set(o,d);return d};
+ for(const [id,o] of [...objs]){if(/\/Type\s*\/ObjStm/.test(o.dict)){const d=await dec(o);if(!d)continue;const t=lat(d),N=+((o.dict.match(/\/N\s+(\d+)/)||[])[1]||0),F=+((o.dict.match(/\/First\s+(\d+)/)||[])[1]||0),h=t.slice(0,F).trim().split(/\s+/).map(Number);
+  for(let i=0;i<N;i++){const oid=h[2*i],off=h[2*i+1],end=i+1<N?h[2*i+3]:t.length-F;if(!objs.has(oid))objs.set(oid,{dict:t.slice(F+off,F+end),data:null})}}}
+ const dictVal=(dict,key)=>{const i=dict.search(new RegExp('/'+key+'(?![A-Za-z0-9])'));if(i<0)return null;let j=i+key.length+1;while(/\s/.test(dict[j]||''))j++;
+  if(dict.startsWith('<<',j)){let d=0,k=j;for(;k<dict.length;k++){if(dict.startsWith('<<',k)){d++;k++}else if(dict.startsWith('>>',k)){d--;k++;if(d===0){k++;break}}}return dict.slice(j,k)}
+  const r=dict.slice(j,j+40).match(/^(\d+)\s+\d+\s+R/);if(r){const o=objs.get(+r[1]);return o?o.dict:null}return null};
+ const refsOf=str=>[...str.matchAll(/(\d+)\s+\d+\s+R/g)].map(x=>+x[1]);
+ let root=null;const tr=s.match(/\/Root\s+(\d+)\s+\d+\s+R/);if(tr)root=+tr[1];else for(const [id,o] of objs)if(/\/Type\s*\/Catalog/.test(o.dict)){root=id;break}
+ const pages=[];const walk=(id,seen)=>{const o=objs.get(id);if(!o||seen.has(id))return;seen.add(id);
+  if(/\/Kids\s*\[/.test(o.dict)&&!/\/Type\s*\/Page\b/.test(o.dict)){const k=o.dict.match(/\/Kids\s*\[([^\]]*)\]/);if(k)refsOf(k[1]).forEach(c=>walk(c,seen))}else pages.push(id)};
+ if(root!=null){const cat=objs.get(root),pr=cat&&cat.dict.match(/\/Pages\s+(\d+)\s+\d+\s+R/);if(pr)walk(+pr[1],new Set())}
+ if(!pages.length)for(const [id,o] of objs)if(/\/Type\s*\/Page\b/.test(o.dict))pages.push(id);
+ const fmc=new Map(),fontMap=async fid=>{if(fmc.has(fid))return fmc.get(fid);let r=null;const o=objs.get(fid);if(o){const t=o.dict.match(/\/ToUnicode\s+(\d+)\s+\d+\s+R/);if(t){const d=await dec(objs.get(+t[1]));if(d)r=cmapParse(lat(d))}}fmc.set(fid,r);return r};
+ const resOf=id=>{for(let k=0;k<8&&id!=null;k++){const o=objs.get(id);if(!o)return null;const r=dictVal(o.dict,'Resources');if(r)return r;const p=o.dict.match(/\/Parent\s+(\d+)\s+\d+\s+R/);id=p?+p[1]:null}return null};
+ const cp1252={decode:w1252};
+ async function run(bytes,fonts){
+  const t=lat(bytes),n=t.length;let i=0,out='',fm=null,lastY=null,ops=[],arr=null;
+  const nl=()=>{if(out&&!out.endsWith('\n'))out+='\n'},sp=()=>{if(out&&!/[\s]$/.test(out))out+=' '};
+  const show=str=>{if(fm){let o='';if(fm.w===2){for(let k=0;k+1<str.length;k+=2){const c=(str.charCodeAt(k)<<8)|str.charCodeAt(k+1);o+=fm.m.get(c)??''}}else for(let k=0;k<str.length;k++){const c=str.charCodeAt(k);o+=fm.m.has(c)?fm.m.get(c):cp1252.decode(Uint8Array.of(c))}out+=o}else out+=cp1252.decode(Uint8Array.from(str,c=>c.charCodeAt(0)))};
+  const push=o=>{if(arr)arr.push(o);else ops.push(o)};
+  while(i<n){const c=t[i];
+   if(c==='('){let d=1,j=i+1,r='';while(j<n&&d>0){const ch=t[j];
+     if(ch==='\\'){const e=t[j+1];if(e==='n'){r+='\n';j+=2}else if(e==='r'){r+='\r';j+=2}else if(e==='t'){r+='\t';j+=2}else if(e==='b'||e==='f'){j+=2}
+      else if(/[0-7]/.test(e||'')){let o=e;j+=2;for(let q=0;q<2&&/[0-7]/.test(t[j]||'');q++)o+=t[j++];r+=String.fromCharCode(parseInt(o,8)&255)}
+      else if(e==='\n'){j+=2}else if(e==='\r'){j+=2;if(t[j]==='\n')j++}else{r+=e;j+=2}}
+     else if(ch==='('){d++;r+=ch;j++}else if(ch===')'){d--;if(d>0)r+=ch;j++}else{r+=ch;j++}}
+    i=j;push({s:r});continue}
+   if(c==='<'&&t[i+1]==='<'){const e=t.indexOf('>>',i);i=e<0?n:e+2;continue}
+   if(c==='<'){const e=t.indexOf('>',i);if(e<0)break;const h=t.slice(i+1,e).replace(/\s+/g,'');let r='';for(let k=0;k<h.length;k+=2)r+=String.fromCharCode(parseInt(h.substr(k,2).padEnd(2,'0'),16));i=e+1;push({s:r});continue}
+   if(c==='['){arr=[];i++;continue}
+   if(c===']'){if(arr){ops.push({a:arr});arr=null}i++;continue}
+   if(c==='/'){let j=i+1;while(j<n&&!/[\s\/\[\]<>()%]/.test(t[j]))j++;push({nm:t.slice(i+1,j)});i=j;continue}
+   if(c==='%'){while(i<n&&t[i]!=='\n'&&t[i]!=='\r')i++;continue}
+   if(/[-+.\d]/.test(c)){let j=i+1;while(j<n&&/[\d.]/.test(t[j]))j++;push({n:parseFloat(t.slice(i,j))});i=j;continue}
+   if(/[A-Za-z'"*]/.test(c)){let j=i+1;while(j<n&&/[A-Za-z0-9'"*]/.test(t[j]))j++;const op=t.slice(i,j);i=j;const l=ops[ops.length-1];
+    if(op==='Tf'){const nm=ops.find(o=>o.nm);fm=nm?(fonts[nm.nm]||null):null}
+    else if(op==='Tj'){if(l&&l.s!=null)show(l.s)}
+    else if(op==='TJ'){if(l&&l.a)for(const x of l.a){if(x.s!=null)show(x.s);else if(x.n!=null&&x.n<-250)sp()}}
+    else if(op==="'"||op==='"'){nl();if(l&&l.s!=null)show(l.s)}
+    else if(op==='T*')nl();
+    else if(op==='Td'||op==='TD'){const ty=ops[ops.length-1]&&ops[ops.length-1].n,tx=ops[ops.length-2]&&ops[ops.length-2].n;if(Math.abs(ty||0)>0.5)nl();else if(tx)sp()}
+    else if(op==='Tm'){const y=l&&l.n;if(y!=null){if(lastY!=null&&Math.abs(y-lastY)>1)nl();else if(lastY!=null)sp();lastY=y}}
+    else if(op==='BI'){const e=t.indexOf('EI',i);i=e<0?n:e+2}
+    ops=[];arr=null;continue}
+   i++}
+  return out}
+ let text='';const order=pages.length?pages:[...objs.keys()];
+ for(const pid of order){const po=objs.get(pid);if(!po)continue;const fonts={},res=resOf(pid),fd=res&&dictVal(res,'Font');
+  if(fd)for(const fm of fd.matchAll(/\/([^\s\/\[\]<>()]+)\s+(\d+)\s+\d+\s+R/g))fonts[fm[1]]=await fontMap(+fm[2]);
+  const cm=po.dict.match(/\/Contents\s*(\[[^\]]*\]|\d+\s+\d+\s+R)/);if(!cm)continue;
+  for(const cid of refsOf(cm[1])){const d=await dec(objs.get(cid));if(d&&d.length)text+=await run(d,fonts)+'\n'}text+='\n'}
+ if(!pages.length&&!text.trim())throw uerr('No readable text was found in this PDF.');
+ const letters=(text.match(/[A-Za-z]/g)||[]).length;
+ if(letters<12)throw uerr('No readable text was found in this PDF (it may be a scan, or use an encoding this page cannot read). Export it as Word, CSV or JSON, or copy the text and paste it into the box.');
+ return text}
+
+/* ---------- loose JSON ---------- */
+function loosen(s){
+ let o='',i=0;const n=s.length,fx=new Set();
+ const ws=j=>{while(j<n){if(/\s/.test(s[j]))j++;else if(s[j]==='/'&&s[j+1]==='/'){while(j<n&&s[j]!=='\n')j++}else if(s[j]==='/'&&s[j+1]==='*'){const e=s.indexOf('*/',j+2);j=e<0?n:e+2}else break}return j};
+ while(i<n){const c=s[i];
+  if(c==='"'||c==="'"){let j=i+1,b='';while(j<n&&s[j]!==c){if(s[j]==='\\'){b+=s[j]+(s[j+1]||'');j+=2}else{b+=s[j];j++}}
+   if(c==="'"){fx.add('converted single quotes');b=b.replace(/\\'/g,"'").replace(/\\?"/g,'\\"')}
+   o+='"'+b+'"';i=j+1;continue}
+  if(c==='/'&&(s[i+1]==='/'||s[i+1]==='*')){fx.add('removed comments');i=ws(i);continue}
+  if(c===','){const j=ws(i+1);if(s[j]==='}'||s[j]===']'){fx.add('removed trailing commas');i=j;continue}o+=c;i++;continue}
+  if(/[-+.\d]/.test(c)){let j=i+1;while(j<n&&/[\d.eE+\-]/.test(s[j]))j++;o+=s.slice(i,j);i=j;continue}
+  if(/[A-Za-z_$]/.test(c)){let j=i;while(j<n&&/[\w$]/.test(s[j]))j++;const id=s.slice(i,j);
+   if(/^(true|false|null)$/.test(id)){o+=id;i=j;continue}
+   fx.add(s[ws(j)]===':'?'quoted bare keys':'quoted bare words');o+='"'+id+'"';i=j;continue}
+  o+=c;i++}
+ return{text:o,fx:[...fx]}}
+function jsonLoose(src){
+ const s=String(src).replace(/^\uFEFF/,'').replace(/[\u201C\u201D]/g,'"').replace(/[\u2018\u2019]/g,"'").trim();
+ try{return{v:JSON.parse(s),fx:[]}}catch(e){}
+ const L=loosen(s);try{return{v:JSON.parse(L.text),fx:L.fx}}catch(e){}
+ const lines=s.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(lines.length>1&&lines.every(x=>/^[{\[]/.test(x))){try{return{v:lines.map(x=>JSON.parse(loosen(x.replace(/,\s*$/,'')).text)),fx:['read as one JSON item per line']}}catch(e){}}
+ let t=L.text;const st=[];let q=false;for(let i=0;i<t.length;i++){const c=t[i];if(c==='"'&&t[i-1]!=='\\')q=!q;else if(!q){if(c==='{'||c==='[')st.push(c);else if(c==='}'||c===']')st.pop()}}
+ if(st.length){t=t.replace(/[,\s]+$/,'')+(q?'"':'')+st.reverse().map(c=>c==='{'?'}':']').join('');try{return{v:JSON.parse(t),fx:L.fx.concat('closed missing brackets (the file looks cut off)')}}catch(e){}}
+ return null}
+
+/* ---------- columns ---------- */
+const COL={
+ group:['group','stage','chunk','project','category','section','phase','area','topic','list','bucket','epic','theme','workstream','heading','grp','folder'],
+ text:['task','tasks','title','text','name','item','todo','to do','description','summary','action','subject','what','job','deliverable','details','activity','step'],
+ status:['status','state','done','complete','completed','finished','checked','check','tick','is done','progress state','stage status','task status'],
+ progress:['progress','percent','percentage','pct','completion','done %','% done','%','percent complete','complete %','progress %','pc'],
+ urgency:['urgency','priority','importance','prio','urgent','impact','rank','severity','weight','importance score','priority score']};
+function headerMap(cells){
+ const sc=[];cells.forEach((c,i)=>{if(typeof c!=='string')return;const n=norm(c);if(!n||n.length>40)return;
+  for(const f in COL){let s=0;for(const a of COL[f]){const an=norm(a);let v=0;
+    if(n===an)v=3+an.length/100;else if(an.length>=3&&(' '+n+' ').includes(' '+an+' '))v=2+an.length/100;else if(an.length>=5&&n.length>=4&&close(n,an))v=1.5;
+    if(v>s)s=v}
+   if(s)sc.push({i,f,s})}});
+ sc.sort((a,b)=>b.s-a.s);const map={},used=new Set();
+ for(const x of sc){if(map[x.f]!=null||used.has(x.i))continue;map[x.f]=x.i;used.add(x.i)}
+ return Object.keys(map).length?map:null}
+function guessCols(rows){
+ const n=Math.max(...rows.slice(0,30).map(r=>r.length),0),stt=[];
+ for(let c=0;c<n;c++){const v=rows.slice(0,40).map(r=>r[c]).filter(x=>x!==''&&x!=null);const L=v.length||1;
+  stt.push({c,len:v.reduce((a,x)=>a+String(x).length,0)/L,st:v.filter(x=>stat(x,false)).length/L,nm:v.filter(x=>typeof x==='number'||/^\d+(\.\d+)?\s*%?$/.test(String(x).trim())).length/L,pc:v.filter(x=>/%/.test(String(x))).length/L,dist:new Set(v.map(x=>norm(x))).size/L,cnt:v.length})}
+ const map={};const free=()=>stt.filter(x=>!Object.values(map).includes(x.c));
+ const t=free().filter(x=>x.nm<.5&&x.st<.6).sort((a,b)=>b.len-a.len)[0];if(t)map.text=t.c;
+ const s=free().filter(x=>x.st>=.6).sort((a,b)=>b.st-a.st)[0];if(s)map.status=s.c;
+ const g=free().filter(x=>x.nm<.5&&x.st<.6&&x.dist<=.6&&x.cnt>=2).sort((a,b)=>a.dist-b.dist)[0];if(g)map.group=g.c;
+ const nums=free().filter(x=>x.nm>=.7);const p=nums.find(x=>x.pc>0)||nums[0];if(p)map.progress=p.c;const u=nums.find(x=>x!==p);if(u)map.urgency=u.c;
+ return map}
+
+/* ---------- interpreting ---------- */
+const GENERIC=/^(tasks?|to ?do( list)?|list|items?|summary|overview|notes?|checklist|gaps? and tasks|contents?|table of contents|index|legend|key)$/i;
+function fromTable(rows0,o={}){
+ const notes=[],tasks=[],skipped=[];const rows=rows0.map(r=>r.map(c=>typeof c==='string'?c.trim():c));
+ let hi=-1,map=null;const wide=Math.max(...rows.map(r=>r.length),0);for(let i=0;i<Math.min(6,rows.length);i++){if(wide>=2&&rows[i].filter(c=>c!==''&&c!=null).length<2)continue;const m=headerMap(rows[i]);if(m&&(m.text!=null||Object.keys(m).length>=2)){hi=i;map=m;break}}
+ if(!map){map=guessCols(rows);notes.push('No header row found: the columns were guessed from the data.')}
+ else if(hi>0)notes.push('Skipped '+hi+' line(s) above the header row.');
+ if(map.text==null){const n=Math.max(...rows.map(r=>r.length),0);for(let c=0;c<n;c++)if(!Object.values(map).includes(c)){map.text=c;break}}
+ if(map.text==null){skipped.push({ln:0,why:'Could not find a column with task names.'});return{tasks,notes,skipped}}
+ const body=rows.slice(hi+1),hdrN=hi>=0?rows[hi].map(norm).join('|'):null;
+ const col=f=>map[f]==null?[]:body.map(r=>r[map[f]]).filter(x=>x!==''&&x!=null);
+ const pv=col('progress').filter(x=>typeof x==='number'),frac=pv.length>0&&pv.every(x=>x>=0&&x<=1)&&pv.some(x=>x!==Math.round(x));
+ const uvRaw=col('urgency'),uvNum=uvRaw.map(x=>typeof x==='number'?x:(/^\d+(\.\d+)?$/.test(String(x).trim())?parseFloat(x):null)).filter(x=>x!=null);
+ const usc=scaleOf(uvNum),uhdr=map.urgency!=null&&hi>=0?norm(rows[hi][map.urgency]):'';
+ const flip=o.flip!=null?o.flip:false;
+ if(usc&&usc.mode!=='100'&&usc.mode!=='frac')notes.push('Importance numbers (max '+Math.max(...uvNum)+') were read as a 0-'+(usc.mode==='5'?'5':'10')+' scale and converted to 0-100 ('+(flip?'1 = most urgent':'higher = more urgent')+'; the switch under the summary flips this).');
+ const stc=col('status'),stNum=stc.length&&stc.every(x=>typeof x==='number'||/^\d+(\.\d+)?%?$/.test(String(x).trim()));
+ let cur=(o.sheet&&!/^(sheet|tabelle|feuil|hoja|tasks?|todo|data)\s*\d*$/i.test(o.sheet)?o.sheet:null)||o.def||null,carried=0;
+ body.forEach((r,k)=>{const ln=hi+2+k;if(!r.some(c=>c!==''&&c!=null))return;
+  if(hdrN&&r.map(norm).join('|')===hdrN){return}
+  const gcell=map.group!=null?r[map.group]:'',text=r[map.text];
+  const others=r.some((c,i)=>i!==map.group&&i!==map.text&&c!==''&&c!=null);
+  if((text===''||text==null)&&gcell&&!others){cur=String(gcell);return}
+  if(text===''||text==null){skipped.push({ln,why:'No task name in this row'});return}
+  if(gcell!==''&&gcell!=null)cur=String(gcell);else if(map.group!=null&&cur)carried++;
+  const t=mk(cur,String(text),null,null,null,ln);
+  if(map.status!=null){const v=r[map.status];if(v!==''&&v!=null){
+    if(stNum){const p=prog(v,false);if(p){t.progress=p.n;if(p.n<=1&&frac===false&&/^[01]$/.test(String(v).trim()))t.status=p.n?'done':'todo'}}
+    else{const s=stat(v);if(s){t.status=s.s;if(s.fix)t.warns.push('Read status "'+v+'" as '+s.s)}else t.warns.push('Did not understand status "'+v+'"')}}}
+  if(map.progress!=null){const v=r[map.progress];if(v!==''&&v!=null){const p=prog(v,frac);if(p){t.progress=p.n;if(p.fix&&typeof v==='string'&&/\//.test(v))t.warns.push('Read "'+v+'" as '+p.n+'%')}else t.warns.push('Did not understand progress "'+v+'"')}}
+  if(map.urgency!=null){const v=r[map.urgency];if(v!==''&&v!=null){
+   if(typeof v==='number'||/^\d+(\.\d+)?$/.test(String(v).trim()))t.urgency=urgNum(parseFloat(v),usc,flip);
+   else{const w=urgWord(v);if(w!=null)t.urgency=w;else t.warns.push('Did not understand importance "'+v+'"')}}}
+  tasks.push(fin(t))});
+ if(carried)notes.push('Filled '+carried+' blank group cell(s) from the row above.');
+ return{tasks,notes,skipped,cur}}
+
+function parseItem(body,st0,g,ln,o={}){
+ let t=String(body).trim();let st=st0?{s:st0}:null,pr=null,ur=null;const w=[];
+ let m=t.match(/^~~(.+?)~~\s*(.*)$/);if(m){t=(m[1]+' '+m[2]).trim();if(!st){st={s:'done'};w.push('Struck-through text read as done')}}
+ m=t.match(/^\[?\(?(done|todo|to do|doing|wip|in progress|partly|partial|complete|completed|finished|pending|blocked|started)\)?\]?\s*[:\-–—]\s+(.+)$/i);
+ if(m){const s=stat(m[1],false);if(s){st=st||s;t=m[2]}}
+ m=t.match(/(?:^|[\s,;(\[|])(?:urgency|priority|importance|prio|imp)\s*[:=]?\s*(\d{1,3}(?:\.\d+)?|critical|urgent|asap|high|medium|med|normal|low|someday|p[0-4])\b[)\]]?/i);
+ if(m){const v=/^\d/.test(m[1])?parseFloat(m[1]):urgWord(m[1]);if(v!=null){ur=typeof v==='number'&&v<=10&&/^\d/.test(m[1])?v*10:v;t=t.replace(m[0],' ')}}
+ else{m=t.match(/[(\[]\s*(critical|urgent|asap|high|medium|low)\s*(?:priority)?\s*[)\]]/i);if(m){ur=urgWord(m[1]);t=t.replace(m[0],' ')}
+  else{m=t.match(/\s(!{1,3})\s*$/);if(m){ur=[0,60,75,90][m[1].length];t=t.replace(/\s!{1,3}\s*$/,'')}}}
+ m=t.match(/[(\[]\s*(\d{1,3}(?:\.\d+)?)\s*%\s*(?:done|complete[d]?)?\s*[)\]]/i)||t.match(/(?:^|[\s\-–—:|,;])(\d{1,3}(?:\.\d+)?)\s*%\s*(?:done|complete[d]?|progress)?\s*$/i);
+ if(m){pr=clamp(Math.round(parseFloat(m[1])));t=t.replace(m[0],' ')}
+ if(!st){m=t.match(/\s*([✅✔✓☑☒🟢🟡🟠⬜☐❌])\uFE0F?\s*$/u);if(m){st={s:mark(m[1])};t=t.slice(0,t.length-m[0].length)}}
+ if(!st){m=t.match(/(?:\s+[-–—|:]+\s+|\s*[(\[]\s*)([A-Za-z][A-Za-z ]{1,22}?)\s*[)\]]?\s*$/);if(m){const s=stat(m[1],true,7);if(s){st=s;t=t.slice(0,t.length-m[0].length)}}}
+ t=t.replace(/\*\*|__/g,'').replace(/^[\s\-–—:;,*_`]+|[\s\-–—:;,*_`]+$/g,'').replace(/\s+/g,' ').trim();
+ if(!t)return null;
+ const r=mk(g,t,st&&st.s,pr,ur,ln);r.warns.push(...w);if(st&&st.fix)r.warns.push('Status read as '+st.s);return fin(r)}
+
+function classify(raw){
+ let s=raw.replace(/[\u200b\u200e\u200f\ufeff]/g,'').replace(/\u00a0/g,' ').replace(/[\uF0B7\uF0A7\uF076\uF0D8]/g,'•');
+ if(!s.trim())return{k:'blank'};
+ const ind=s.match(/^[ \t]*/)[0].replace(/\t/g,'    ').length,b=s.trim();let m;
+ if((m=b.match(/^(#{1,6})\s+(.+?)\s*#*$/)))return{k:'head',ind,body:m[2]};
+ if((m=b.match(/^(?:group|stage|project|category|section|phase|chunk|area)\s*[:=]\s*(.+)$/i)))return{k:'head',ind,body:m[1]};
+ if((m=b.match(/^[A-Z][.)]\s+(\S.*)$/))&&!/^(?:[-*+•]|\[[ xX~]?\]|[✅🟡⬜])/.test(m[1]))return{k:'head',ind,body:b}
+ if((m=b.match(/^(?:\*\*|__)(.+?)(?:\*\*|__)\s*:?$/)))return{k:'head',ind,body:m[1]};
+ if(/^~~\S/.test(b))return{k:'item',ind,body:b,st:null,num:false,marks:[]};
+ let marks=[],rest=b,isB=false,num=false;
+ for(let g=0;g<4;g++){let r=rest.match(/^([-*+•▪◦‣●○■▫>–—·»→])\s+/)||rest.match(/^(\d{1,3}[.)])\s+/)||rest.match(/^([a-z][.)])\s+/)||rest.match(/^(\[[ xX~\/\-✓✔]?\]|\([ xX]?\))\s*/)||rest.match(/^([✅✔✓☑☒🟢💚🟡🟠◐◑🔶🔸⏳🔄🚧⬜☐□❌⭕⚪🔲🔳])\uFE0F?\s*/u);
+  if(!r)break;isB=true;if(/^\d/.test(r[1]))num=true;marks.push(r[1]);rest=rest.slice(r[0].length)}
+ if(isB){let st=null;for(const x of marks){if(/^\[[xX✓✔]\]$|^\([xX]\)$/.test(x)){st='done';break}if(/^\[[~\/\-]\]$/.test(x)){st='part';break}if(/^\[ ?\]$|^\( ?\)$/.test(x)){st='todo';break}const mm=mark(x.replace(/\uFE0F/g,''));if(mm){st=mm;break}}
+  return{k:'item',ind,body:rest,st,num,marks}}
+ if(/:$/.test(b)&&b.length<=80&&!/^https?:/i.test(b))return{k:'head',ind,body:b.replace(/:$/,'')};
+ if(/^[A-Z0-9 &\/\-:,']{3,60}$/.test(b)&&/[A-Z]{3}/.test(b))return{k:'head',ind,body:b};
+ return{k:'plain',ind,body:b}}
+function fromOutline(text,o={}){
+ const L=text.replace(/\r\n?/g,'\n').split('\n').map(classify),tasks=[],skipped=[],notes=[];
+ const nItems=L.filter(x=>x.k==='item').length,flat=nItems<3;
+ const nextNB=i=>{for(let j=i+1;j<L.length;j++)if(L[j].k!=='blank')return L[j];return null};
+ for(let i=0;i<L.length;i++){const x=L[i];
+  if(x.k==='plain'){const nx=nextNB(i);if(nx&&nx.k==='item'&&nx.ind>=x.ind&&!flat&&x.body.length<=80&&!/[.!?]$/.test(x.body)){x.k='head'}
+   else if(!flat){const legend=(x.body.match(/[✅🟡⬜]/gu)||[]).length>=2;skipped.push({ln:i+1,why:legend?'Legend line':'Not a task (a plain sentence between the lists)',text:x.body.slice(0,60)});x.k='skip'}
+   else x.k='item',x.st=null,x.flat=true}
+  if(x.k==='item'&&x.num&&!x.st){const nx=nextNB(i);if(nx&&nx.k==='item'&&nx.ind>x.ind&&!/%|urgen|priority/i.test(x.body)&&x.body.length<=80)x.k='head'}}
+ let cur=o.def||null,hc=0;
+ for(let i=0;i<L.length;i++){const x=L[i];
+  if(x.k==='head'){let g=x.body.replace(/^[\s*_]+|[\s*_:]+$/g,'').replace(/\s+/g,' ').trim();if(!g||GENERIC.test(g)){if(g)skipped.push({ln:i+1,why:'Heading "'+g+'" ignored (not a group name)'});continue}cur=g;hc++;continue}
+  if(x.k!=='item')continue;
+  const t=parseItem(x.body,x.st,cur,i+1,o);if(!t){skipped.push({ln:i+1,why:'Empty line'});continue}tasks.push(t)}
+ if(!hc)notes.push('No group headings found: tasks go into one group (change it in the preview).');
+ if(flat&&tasks.length)notes.push('No bullets found: every non-empty line was read as a task.');
+ return{tasks,notes,skipped,cur}}
+
+function walkJSON(v,o,g,out,st){
+ const pick=(x,f)=>{for(const k of Object.keys(x)){const n=norm(k);if(COL[f].some(a=>norm(a)===n))return x[k]}for(const k of Object.keys(x)){const n=norm(k);if(n.length>=5&&COL[f].some(a=>close(n,norm(a))))return x[k]}return undefined};
+ const one=(x,grp)=>{const text=pick(x,'text');if(text==null||typeof text==='object')return false;
+  if(x.deleted===true||x.purged){st.del++;return true}
+  const t=mk(pick(x,'group')||grp,String(text),null,null,null,0);
+  const sv=pick(x,'status');if(sv!==undefined&&sv!==''&&sv!==null){if(typeof sv==='number'){const p=prog(sv,false);if(p)t.progress=p.n}else{const s=stat(sv);if(s){t.status=s.s;if(s.fix)t.warns.push('Read status "'+sv+'" as '+s.s)}else t.warns.push('Did not understand status "'+sv+'"')}}
+  const pv=pick(x,'progress');if(pv!==undefined&&pv!==''&&pv!==null){const p=prog(pv,false);if(p)t.progress=p.n;else t.warns.push('Did not understand progress "'+pv+'"')}
+  const uv=pick(x,'urgency');if(uv!==undefined&&uv!==''&&uv!==null){if(typeof uv==='number'||/^\d+(\.\d+)?$/.test(String(uv)))t.urgency=urgNum(parseFloat(uv),null,false);else{const w=urgWord(uv);if(w!=null)t.urgency=w}}
+  out.push(fin(t));return true};
+ if(v==null)return;
+ if(typeof v==='string'||typeof v==='number'){const L=classify(String(v));const t=parseItem(L.k==='item'?L.body:String(v),L.st||null,g,0,o);if(t)out.push(t);return}
+ if(Array.isArray(v)){for(const e of v){if(e&&typeof e==='object'&&!Array.isArray(e)){if(!one(e,g))walkJSON(e,o,g,out,st)}else walkJSON(e,o,g,out,st)}return}
+ if(typeof v==='object'){
+  if(one(v,g))return;
+  for(const k of ['tasks','items','todos','todo','rows','list','data']){if(Array.isArray(v[k])||(v[k]&&typeof v[k]==='object')){walkJSON(v[k],o,g,out,st);return}}
+  for(const k of Object.keys(v)){const x=v[k];
+   if(x&&typeof x==='object')walkJSON(x,o,k,out,st);
+   else if(typeof x==='string'||typeof x==='number'||typeof x==='boolean'){const t=mk(g,k,null,null,null,0);if(typeof x==='number'){const p=prog(x,false);if(p)t.progress=p.n}else{const s=stat(x);if(s)t.status=s.s;else if(typeof x==='string'&&x.trim())t.warns.push('Did not understand "'+x+'"')}out.push(fin(t))}}}}
+
+/* ---------- entry points ---------- */
+async function extract(name,u8){
+ if(u8.length>MAXB)throw uerr('This file is over 25 MB. Split it or export a smaller one.');
+ if(!u8.length)throw uerr('This file is empty.');
+ const h=lat(u8.subarray(0,8));
+ if(h.startsWith('PK')){const z=zipOpen(u8);
+  if(z.names.includes('xl/workbook.xml'))return{kind:'sheets',label:'Excel workbook',sheets:await xlsxRead(z)};
+  if(z.names.includes('word/document.xml'))return{kind:'blocks',label:'Word document',blocks:await docxRead(z)};
+  throw uerr('This is a zip file, not an Excel or Word document.')}
+ if(h.startsWith('%PDF'))return{kind:'text',label:'PDF',text:await pdfRead(u8)};
+ if(h.startsWith('\xD0\xCF\x11\xE0'))throw uerr('This is an old-format or password-protected Office file. Save it as .xlsx or .docx (or CSV) and try again.');
+ if(/\.(png|jpe?g|gif|webp|bmp|tiff?)$/i.test(name)||h.startsWith('\x89PNG')||h.startsWith('\xFF\xD8\xFF'))throw uerr('This is an image. Images cannot be read: paste the text instead.');
+ const txt=decodeText(u8),t=txt.trim();
+ {const smp=txt.slice(0,4000);let bad=0;for(let i=0;i<smp.length;i++){const c=smp.charCodeAt(i);if(c===0xFFFD||c<9||(c>13&&c<32))bad++}if(smp.length&&bad/smp.length>0.02)throw uerr('This does not look like a text file. Supported: JSON, CSV, Excel (.xlsx), Word (.docx), PDF, Markdown or plain text.')}
+ if(/^[\[{]/.test(t)||/\.json$/i.test(name)){const j=jsonLoose(t);if(j)return{kind:'json',label:'JSON',value:j.v,fx:j.fx};if(/\.json$/i.test(name))throw uerr('This JSON could not be repaired. Check it at jsonlint.com, or paste it as plain text.')}
+ return{kind:'text',label:/\.(csv|tsv)$/i.test(name)?'CSV table':/\.md$/i.test(name)?'Markdown':'Text',text:txt,forceTable:/\.(csv|tsv)$/i.test(name)}}
+function textToResult(text,o){
+ const lines=text.replace(/\r\n?/g,'\n').split('\n').filter(x=>x.trim()),head=lines.slice(0,10);
+ if(head.length>=2&&/^\s*\|/.test(head[0])&&/^\s*\|?[\s:\-|]+\|?\s*$/.test(head[1])){const rows=lines.filter(x=>!/^\s*\|?[\s:\-|]+\|?\s*$/.test(x)).map(x=>x.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));return{...fromTable(rows,o),fmt:'Markdown table'}}
+ for(const d of ['\t',',',';','|']){let skip=0;const all=head.map(x=>cntDelim(x,d));while(skip<3&&all[skip]===0&&all.length-skip>=2)skip++;const cs=all.slice(skip),c0=cs[0];
+  if(c0>=1&&cs.filter(c=>c===c0).length>=Math.max(2,Math.ceil(cs.length*.7))){
+   const rows=csv(text,d);if(!rows.length)continue;let hm=false;for(let i=0;i<Math.min(6,rows.length);i++){if(rows[i].filter(c=>String(c).trim()).length<2)continue;const m=headerMap(rows[i]);if(m&&(m.text!=null||Object.keys(m).length>=2)){hm=true;break}}
+   if(hm||o.forceTable||(d==='\t'&&head.length>=3))return{...fromTable(rows,o),fmt:d==='\t'?'Tab-separated table':'CSV table'}}}
+ return{...fromOutline(text,o),fmt:'Outline / list'}}
+function analyse(ex,o={}){
+ let r;
+ if(ex.kind==='json'){const out=[],st={del:0};walkJSON(ex.value,o,o.def||null,out,st);r={tasks:out,notes:(ex.fx||[]).map(x=>'JSON repaired: '+x),skipped:[],fmt:'JSON'};if(st.del)r.notes.push('Ignored '+st.del+' deleted task(s) from a dashboard export.')}
+ else if(ex.kind==='sheets'){r={tasks:[],notes:[],skipped:[],fmt:'Excel'};for(const sh of ex.sheets){if(!sh.rows.length)continue;const x=fromTable(sh.rows,{...o,sheet:ex.sheets.length>1?sh.name:null});x.tasks.forEach(t=>{r.tasks.push(t)});x.notes.forEach(n=>r.notes.push((ex.sheets.length>1?'['+sh.name+'] ':'')+n));x.skipped.forEach(s=>r.skipped.push({...s,why:(ex.sheets.length>1?'['+sh.name+'] ':'')+s.why}))}}
+ else if(ex.kind==='blocks'){r={tasks:[],notes:[],skipped:[],fmt:'Word'};let cur=o.def||null;
+  for(const b of ex.blocks){let x;if(b.t==='table'){x=fromTable(b.rows,{...o,def:cur});x.notes.unshift('A table in the document was read as rows.')}else{x=fromOutline(b.text,{...o,def:cur})}
+   x.tasks.forEach(t=>r.tasks.push(t));if(x.cur)cur=x.cur;else if(x.tasks.length&&x.tasks[x.tasks.length-1].group)cur=x.tasks[x.tasks.length-1].group;x.notes.forEach(n=>{if(!r.notes.includes(n))r.notes.push(n)});r.skipped.push(...x.skipped)}}
+ else{r=textToResult(ex.text,{...o,forceTable:ex.forceTable});if(ex.label==='PDF')r.fmt='PDF text';if(ex.label==='PDF')r.notes.push('PDF text was read in reading order: check the groups and statuses below.')}
+ return r}
+function mapGroup(g,existing){const n=norm(g);if(!n)return null;const st=s=>norm(s).replace(/^[a-z0-9] (?=\S)/,'');
+ for(const e of existing)if(norm(e)===n)return e;for(const e of existing)if(st(e)===n||st(e)===st(g))return e;
+ const c=existing.filter(e=>close(norm(e),n)||close(st(e),n));return c.length===1?c[0]:null}
+function prepare(tasks,existing,o={}){
+ const groups=[...new Set(existing.filter(x=>!x.deleted).map(x=>x.group))],live=existing.filter(x=>!x.deleted);
+ const def=o.def||'Imported',seen=new Map(),out=[];
+ for(const t of tasks.slice(0,MAXTASKS)){
+  if(!t.group)t.group=def;
+  const mg=mapGroup(t.group,groups);if(mg&&mg!==t.group){t.warns.push('Group "'+t.group+'" matched your existing "'+mg+'"');t.group=mg;t.fixed=true}
+  const key=norm(t.text);let d=live.find(x=>norm(x.text)===key)||live.find(x=>x.group===t.group&&key.length>=10&&close(key,norm(x.text)));
+  t.dup=d?{id:d.id,group:d.group,status:d.status,progress:d.progress??(d.status==='done'?100:d.status==='part'?50:0),urgency:d.urgency??null}:null;
+  if(t.dup)t.dup.same=t.dup.status===t.status&&t.dup.progress===t.progress&&(t.urgency==null||t.dup.urgency===t.urgency);
+  const k2=t.group+'|'+key;if(seen.has(k2)){t.dupIn=true}else seen.set(k2,1);
+  out.push(t)}
+ if(tasks.length>MAXTASKS)out.truncated=tasks.length-MAXTASKS;return out}
+const TPL={
+ csv:'Group,Task,Status,Progress,Urgency\n"Work","Write report","in progress",40,85\n"Work","Email supervisor","todo",0,\n"Home","Book dentist","done",100,\n',
+ json:JSON.stringify({tasks:[{group:'Work',text:'Write report',status:'part',progress:40,urgency:85},{group:'Work',text:'Email supervisor',status:'todo'},{group:'Home',text:'Book dentist',status:'done'}]},null,2),
+ txt:'Work\n- 🟡 Write report (40%) urgency: 85\n- ⬜ Email supervisor\n\nHome\n- ✅ Book dentist\n'
+};
+return{extract,analyse,prepare,stat,prog,urgWord,norm,lev,mapGroup,jsonLoose,fromTable,fromOutline,parseItem,csv,TPL,inflate,zipOpen,decodeText}
+})();
+/*END-IMP-ENGINE*/
+/*IMP-UI*/
+const IM={ex:[],errs:[],rows:[],notes:[],skipped:[],fmt:'',busy:false,done:null,showAll:false,opts:{dup:'skip',flip:false,def:'Imported'}};
+const impLive=()=>T.filter(x=>!x.deleted);
+async function impFiles(list){
+  IM.errs=[];IM.done=null;IM.busy=true;render(false);
+  for(const f of [...list].slice(0,10)){
+    try{const u8=new Uint8Array(await f.arrayBuffer());IM.ex=IM.ex.filter(x=>x.name!==f.name);IM.ex.push({name:f.name,ex:await IMP.extract(f.name,u8)})}
+    catch(e){IM.errs.push(f.name+': '+(e&&e.user?e.message:'could not be read ('+((e&&e.message)||e)+')'))}}
+  IM.busy=false;impBuild()}
+async function impPaste(){
+  const v=($('#imptxt')||{}).value||'';if(!v.trim()){toast('Paste some text first');return}
+  IM.errs=[];IM.done=null;IM.ex=IM.ex.filter(x=>x.name!=='pasted text');
+  try{IM.ex.push({name:'pasted text',ex:await IMP.extract('pasted.txt',new TextEncoder().encode(v))})}catch(e){IM.errs.push(e&&e.user?e.message:'Could not read that text')}
+  impBuild()}
+function impBuild(){
+  const tasks=[],notes=[],skipped=[],fm=[];
+  IM.ex.forEach(({name,ex})=>{let r;try{r=IMP.analyse(ex,{flip:IM.opts.flip,def:IM.opts.def})}catch(e){IM.errs.push(name+': '+((e&&e.message)||e));return}
+    const pf=IM.ex.length>1?name+': ':'';fm.push(r.fmt||ex.label);
+    r.tasks.forEach(t=>{t.file=name;tasks.push(t)});r.notes.forEach(n=>notes.push(pf+n));r.skipped.forEach(s=>skipped.push({...s,file:name}))});
+  IM.rows=IMP.prepare(tasks,impLive(),{def:IM.opts.def});
+  IM.rows.forEach(r=>{r.inc=!r.dupIn&&(!r.dup||(IM.opts.dup==='update'&&!r.dup.same))});
+  IM.notes=notes;IM.skipped=skipped;IM.fmt=[...new Set(fm)].join(' + ');
+  if(IM.rows.truncated)IM.notes.push('Only the first 2000 tasks were read ('+IM.rows.truncated+' more were left out). Split the file to import the rest.');
+  if(!IM.rows.length&&!IM.errs.length)IM.errs.push('No tasks were found in that. Check the format examples below, or paste the text into the box.');
+  render(false)}
+function impEdit(t){
+  const[i,f]=t.dataset.impedit.split(':'),r=IM.rows[+i];if(!r)return;
+  if(f==='inc')r.inc=t.checked;
+  else if(f==='text')r.text=t.value.trim().slice(0,300)||r.text;
+  else if(f==='group')r.group=t.value.trim().slice(0,80)||r.group;
+  else if(f==='status'){r.status=t.value;r.progress=t.value==='done'?100:t.value==='todo'?0:(r.progress>0&&r.progress<100?r.progress:50)}
+  else if(f==='progress'){const n=Math.max(0,Math.min(100,Math.round(+t.value||0)));r.progress=n;r.status=n>=100?'done':n<=0?'todo':'part'}
+  else if(f==='urgency')r.urgency=t.value===''?null:Math.max(0,Math.min(100,+t.value));
+  render(false)}
+function impAllGroup(){const v=(($('#impag')||{}).value||'').trim().slice(0,80);if(!v)return;IM.rows.forEach(r=>{if(r.inc)r.group=v});render(false)}
+async function impGo(){
+  const rows=IM.rows.filter(r=>r.inc);if(!rows.length){toast('Nothing is ticked');return}
+  const adds=[],updates=[];
+  rows.forEach(r=>{if(r.dup&&IM.opts.dup==='update')updates.push({id:r.dup.id,status:r.status,progress:r.progress,urgency:r.urgency});else adds.push({group:r.group,text:r.text,status:r.status,progress:r.progress,urgency:r.urgency})});
+  IM.busy=true;render(false);
+  try{
+    const res=await(await fetch('/api/import',{method:'POST',body:JSON.stringify({adds,updates})})).json();if(!res.ok)throw new Error('no');
+    IM.done={added:res.added,updated:res.updated};IM.ex=[];IM.rows=[];IM.notes=[];IM.skipped=[];IM.errs=[];
+    load.h=undefined;await load();
+    toast(`Imported ${res.added} new task${res.added===1?'':'s'}${res.updated?`, updated ${res.updated}`:''}`,restoreLatest,'↶ Undo import')}
+  catch(e){toast('The import failed, so nothing was changed')}
+  IM.busy=false;render(false)}
+function impClear(){IM.ex=[];IM.rows=[];IM.notes=[];IM.skipped=[];IM.errs=[];IM.done=null;IM.showAll=false;render(false)}
+function impTpl(k){
+  const m={csv:['task-import-example.csv','text/csv',IMP.TPL.csv],json:['task-import-example.json','application/json',IMP.TPL.json],txt:['task-import-example.txt','text/plain',IMP.TPL.txt]}[k];if(!m)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m[2]],{type:m[1]+';charset=utf-8'}));a.download=m[0];a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+const IMP_DOC=`
+<div class="imp-flow">
+  <div class="st"><b>1</b>Add<small>a file or pasted text</small></div><i>→</i>
+  <div class="st"><b>2</b>Detect<small>format read from the content, not the file name</small></div><i>→</i>
+  <div class="st"><b>3</b>Fix and guess<small>typos, odd layouts, missing columns</small></div><i>→</i>
+  <div class="st"><b>4</b>You check<small>every row is editable</small></div><i>→</i>
+  <div class="st"><b>5</b>Import<small>one restore point, one Undo</small></div>
+</div>
+<div class="imp-fmts">
+  <div class="card imp-f"><h4>Table <small>Excel · CSV · Word table · Markdown table</small></h4>
+    <div class="imp-tbl" aria-hidden="true">
+      <div class="h req">Task<em>required</em></div><div class="h">Group<em>blank = same as above</em></div><div class="h">Status<em>done · in progress · todo</em></div><div class="h">Progress<em>0 to 100</em></div><div class="h">Urgency<em>0-100, 0-10, high / low</em></div>
+      <div>Write report</div><div>Work</div><div class="s p">in progress</div><div>40%</div><div>85</div>
+      <div>Email supervisor</div><div class="mu">(blank)</div><div class="s t">todo</div><div class="mu">(blank)</div><div>high</div>
+      <div>Book dentist</div><div>Home</div><div class="s d">done</div><div>100</div><div class="mu">(blank)</div>
+    </div>
+    <ul><li>Only <b>Task</b> is needed. Columns can come in any order and be misspelt (Taks, Staus).</li><li>A row holding just a group name starts a new group. Several Excel sheets work, and with no group column the sheet name becomes the group.</li></ul>
+    <button class="btn" data-imp="tpl:csv">⬇ Example CSV</button></div>
+  <div class="card imp-f"><h4>Outline <small>Word · PDF · Markdown · plain text</small></h4>
+    <div class="imp-doc" aria-hidden="true">
+      <div class="ln hd"><span class="tg">group</span>Work</div>
+      <div class="ln"><span class="mk p">🟡</span>Write report <span class="a1">(40%)</span> <span class="a2">urgency: 85</span></div>
+      <div class="ln"><span class="mk t">⬜</span>Email supervisor</div>
+      <div class="ln hd"><span class="tg">group</span>Home</div>
+      <div class="ln"><span class="mk d">✅</span>Book dentist</div>
+      <div class="key"><span class="mk">status marker</span><span class="a1">progress</span><span class="a2">importance</span></div>
+    </div>
+    <ul><li><b>Groups:</b> a heading, <code>#</code>, <code>A. Name</code>, <code>Name:</code>, or a numbered line with bullets under it.</li><li><b>Status:</b> ✅ 🟡 ⬜, <code>[x] [ ] [~]</code>, <code>(done)</code>, <code>- in progress</code>, or ~~strikethrough~~.</li><li><b>Extras:</b> <code>(40%)</code>, <code>urgency: 85</code>, <code>priority: high</code>, <code>(urgent)</code>, <code>!!</code>.</li><li>No bullets at all? Every line becomes a task.</li></ul>
+    <button class="btn" data-imp="tpl:txt">⬇ Example text</button></div>
+  <div class="card imp-f"><h4>JSON <small>a list, or groups with tasks inside</small></h4>
+    <pre class="imp-code" aria-hidden="true">{ "tasks": [
+  { "group": "Work",
+    "text": "Write report",
+    "status": "part",
+    "progress": 40,
+    "urgency": 85 },
+  { "group": "Home",
+    "text": "Book dentist",
+    "status": "done" } ] }</pre>
+    <pre class="imp-code" aria-hidden="true">{ "Work": ["🟡 Write report (40%)", "Email supervisor"],
+  "Home": { "Book dentist": "done" } }</pre>
+    <ul><li>Your own dashboard export works as it is. Keys can be spelt loosely (title, name, stage, state).</li><li>Comments, trailing commas, single quotes and even a cut-off file are repaired.</li></ul>
+    <button class="btn" data-imp="tpl:json">⬇ Example JSON</button></div>
+</div>
+<div class="card imp-tol"><h4>How forgiving is it?</h4>
+  <div class="imp-cols">
+    <div><h5 class="ok">Fixed for you</h5><ul>
+      <li>Wrong file extension (the content decides), and odd text encodings or curly quotes</li>
+      <li>Misspelt headers and statuses ("Taks", "compelte", "in progres")</li>
+      <li>Title rows and blank rows above the header, repeated headers, blank group cells</li>
+      <li>Progress as 70, 70%, 0.7 or 7/10. Importance as 0-10, 0-100, 1-5 or words</li>
+      <li>Broken JSON: comments, trailing commas, single quotes, missing brackets</li>
+      <li>"Done" with 40%: resolved and flagged. Your own tasks are never removed</li>
+      <li>Tasks you already have are spotted and skipped (or updated, your choice). A near-match group name ("work tasks") joins your existing "Work"</li></ul></div>
+    <div><h5 class="no">Cannot be fixed</h5><ul>
+      <li>Scanned PDFs and images: there is no text to read. Paste the text instead</li>
+      <li>Password-protected files, and old .doc / .xls (save as .docx / .xlsx)</li>
+      <li>Files over 25 MB, or over 2000 tasks: split them</li>
+      <li>PDF tables come out as plain lines, so check groups and statuses in the preview</li>
+      <li>Anything the file does not say: a task with no status is "to do"</li></ul>
+      <h5 class="sf">Safe by design</h5><ul>
+      <li>Files are read on this device and never uploaded</li>
+      <li>Nothing changes until you press Import. One click on Undo restores everything</li></ul></div>
+  </div>
+</div>`;
+function vImport(){
+  const R=IM.rows,inc=R.filter(r=>r.inc).length,upd=R.filter(r=>r.inc&&r.dup&&IM.opts.dup==='update').length,add=inc-upd;
+  const lim=IM.showAll?R.length:Math.min(R.length,300),gs={};R.forEach(r=>{(gs[r.group]=gs[r.group]||{n:0,p:projOf(r.group)}).n++});
+  const grps=[...new Set(impLive().map(x=>x.group))];
+  const drop=`<div class="card imp-top"><h3>Import tasks</h3>
+    <p class="meta" style="margin:0 0 12px">Drop a file or paste text. It fills in your tasks, and you check a preview before anything changes.</p>
+    <label class="imp-drop" id="impdrop"><input type="file" id="impfile" multiple accept=".json,.csv,.tsv,.txt,.md,.xlsx,.docx,.pdf" hidden>
+      <span class="ic">⬆</span><b>Drop files here</b><span>or click to choose</span><span class="chips"><i>JSON</i><i>Excel</i><i>Word</i><i>PDF</i><i>CSV</i><i>Markdown</i><i>Text</i></span></label>
+    <textarea id="imptxt" rows="4" placeholder="…or paste a list, a table or JSON here" spellcheck="false"></textarea>
+    <div class="imp-acts"><button class="btn pri" data-imp="paste">Read pasted text</button>${IM.ex.length||R.length?'<button class="btn" data-imp="clear">Clear</button>':''}</div>
+    ${IM.busy?'<p class="meta imp-busy">Reading…</p>':''}
+    ${IM.errs.map(e=>`<div class="imp-err">${esc(e)}</div>`).join('')}
+    ${IM.done?`<div class="imp-ok">Imported ${IM.done.added} new task${IM.done.added===1?'':'s'}${IM.done.updated?` and updated ${IM.done.updated}`:''}. <button class="btn" data-tab="projects">Open Projects</button> <span class="meta">Use Undo in the message at the bottom, or restore from Activity, to reverse it.</span></div>`:''}
+  </div>`;
+  let prev='';
+  if(R.length){
+    const fx=R.filter(r=>r.fixed).length,dups=R.filter(r=>r.dup).length;
+    prev=`<div class="card imp-prev"><div class="imp-sum"><h3 style="margin:0">Preview</h3><span class="meta">${esc(IM.fmt)} · ${R.length} task${R.length===1?'':'s'} found</span></div>
+      <div class="imp-chips"><span class="c g">${add} to add</span>${upd?`<span class="c b">${upd} to update</span>`:''}<span class="c">${dups} already in your list</span><span class="c ${fx?'y':''}">${fx} auto-fixed</span><span class="c">${IM.skipped.length} line${IM.skipped.length===1?'':'s'} skipped</span></div>
+      <div class="imp-opts">
+        <div><span class="meta">If a task already exists</span><div class="pills"><button class="pill ${IM.opts.dup==='skip'?'on':''}" data-imp="dup:skip">Skip it</button><button class="pill ${IM.opts.dup==='update'?'on':''}" data-imp="dup:update">Update its status and urgency</button></div></div>
+        <div><span class="meta">Importance numbers</span><div class="pills"><button class="pill ${IM.opts.flip?'':'on'}" data-imp="flip:0">Higher = more urgent</button><button class="pill ${IM.opts.flip?'on':''}" data-imp="flip:1">1 = most urgent</button></div></div>
+        <div><span class="meta">Tasks with no group go to</span><input id="impdef" class="imp-in" list="impgl" value="${esc(IM.opts.def)}" data-imp-def></div>
+        <div><span class="meta">Put every ticked task in</span><div class="imp-inl"><input id="impag" class="imp-in" list="impgl" placeholder="group name"><button class="btn" data-imp="allgroup">Apply</button></div></div>
+      </div>
+      <datalist id="impgl">${grps.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
+      ${IM.notes.length?`<details class="imp-notes"><summary>${IM.notes.length} note${IM.notes.length===1?'':'s'} about how this was read</summary><ul>${IM.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`:''}
+      ${IM.skipped.length?`<details class="imp-notes"><summary>${IM.skipped.length} line${IM.skipped.length===1?'':'s'} skipped</summary><ul>${IM.skipped.slice(0,60).map(s=>`<li>${s.ln?'Line '+s.ln+': ':''}${esc(s.why)}${s.text?' <span class="meta">'+esc(s.text)+'</span>':''}</li>`).join('')}</ul></details>`:''}
+      <div class="imp-grp">${Object.keys(gs).map(g=>`<span class="c">${esc(g)} <b>${gs[g].n}</b> <span class="meta">→ ${esc(gs[g].p)}</span></span>`).join('')}</div>
+      <div class="imp-rows"><div class="imp-row imp-head"><span></span><span>Group</span><span>Task</span><span>Status</span><span>%</span><span>Urgency</span><span></span></div>
+      ${R.slice(0,lim).map((r,i)=>`<div class="imp-row${r.inc?'':' off'}"><input type="checkbox" data-impedit="${i}:inc" ${r.inc?'checked':''} aria-label="Include this task">
+        <input id="ie${i}g" class="imp-in c-g" list="impgl" data-impedit="${i}:group" value="${esc(r.group)}" aria-label="Group">
+        <input id="ie${i}t" class="imp-in c-t" data-impedit="${i}:text" value="${esc(r.text)}" aria-label="Task">
+        <select class="imp-in c-s" data-impedit="${i}:status" aria-label="Status">${[['todo','To do'],['part','In progress'],['done','Done']].map(([k,l])=>`<option value="${k}" ${r.status===k?'selected':''}>${l}</option>`).join('')}</select>
+        <label class="c-p"><small>Progress %</small><input id="ie${i}p" class="imp-in" type="number" min="0" max="100" data-impedit="${i}:progress" value="${r.progress}" aria-label="Progress percent"></label>
+        <label class="c-u"><small>Urgency</small><input id="ie${i}u" class="imp-in" type="number" min="0" max="100" placeholder="auto" data-impedit="${i}:urgency" value="${r.urgency==null?'':r.urgency}" aria-label="Urgency"></label>
+        <div class="imp-w">${r.dup?`<span class="tg ex">In your list${r.dup.same?': no change':IM.opts.dup==='update'?': will update':': skipped'}</span>`:''}${r.dupIn?'<span class="tg ex">Repeated in file</span>':''}${r.warns.map(w=>`<span class="tg w">${esc(w)}</span>`).join('')}</div></div>`).join('')}</div>
+      ${R.length>lim?`<p class="meta">Showing the first ${lim} of ${R.length}. <button class="btn" data-imp="showall">Show all</button> All ticked rows are imported either way.</p>`:''}
+      <div class="imp-acts"><button class="btn pri" data-imp="go" ${inc&&!IM.busy?'':'disabled'}>Import ${add} new${upd?` and update ${upd}`:''}</button><button class="btn" data-imp="clear">Cancel</button><span class="meta">A restore point is saved first, so one Undo reverses all of it.</span></div>
+    </div>`}
+  return `<div class="imp">${drop}${prev}${IMP_DOC}</div>`}
+function impClick(el){
+  const a=el.dataset.imp;
+  if(a==='paste')impPaste();else if(a==='clear')impClear();else if(a==='go')impGo();else if(a==='allgroup')impAllGroup();
+  else if(a==='showall'){IM.showAll=true;render(false)}
+  else if(a.startsWith('tpl:'))impTpl(a.slice(4));
+  else if(a.startsWith('dup:')){IM.opts.dup=a.slice(4);impBuild()}
+  else if(a.startsWith('flip:')){IM.opts.flip=a.slice(5)==='1';impBuild()}}
+document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('#impdrop')){e.preventDefault();e.target.closest('#impdrop').classList.add('over')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#impdrop');if(d)d.classList.remove('over')});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#impdrop');if(d&&e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();d.classList.remove('over');impFiles(e.dataTransfer.files)}});
+/*END-IMP-UI*/
 initStorage().then(()=>load());
 </script></body></html>
