@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tnnjBMFQD46El/nnggbS91G1m1YHSgJ2BjdH9lvAdNI='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NXXE3vgQaPE1HJUQdSDMjjFXbbU6Tk3HQSUNzwt7E9M='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
 <style>
 :root{--bg:#0d0e13;--s1:#151722;--s2:#1b1e2c;--bd:#262a3d;--tx:#e8eaf4;--mu:#8a90aa;--ac:#7c8cff;--done:#34d399;--part:#fbbf24;--todo:#4b5570;--r:14px}
 *{box-sizing:border-box}
@@ -1536,14 +1536,22 @@ function simulate(o,hours,stepMin){
  for(let t=o.now;t<=end;t+=step){const r=tick({...o,now:t,st});r.forEach(n=>res.push({t,n}))}
  return res}
 
+/* the server job's schedule as a cron expression (UTC) for: check every N minutes, between hour a and hour b (b exclusive; a=b means all day) */
+function cronHours(a,b){a=+a;b=+b;const n=b>a?b-a:(b===a?24:24-a+b),hs=[];for(let i=0;i<n;i++)hs.push((a+i)%24);return hs}
+function cron(every,from,to){every=Math.max(1,Math.round(+every||1));const hs=cronHours(from,to);let min,hrs;
+ if(every<60){min=every===1?'*':'*/'+every;hrs=hs}else{const k=Math.max(1,Math.round(every/60));min='0';hrs=hs.filter((h,i)=>i%k===0)}
+ const sorted=[...new Set(hrs)].sort((x,y)=>x-y),parts=[];
+ for(let i=0;i<sorted.length;){let j=i;while(j+1<sorted.length&&sorted[j+1]===sorted[j]+1)j++;parts.push(j>i?sorted[i]+'-'+sorted[j]:''+sorted[i]);i=j+1}
+ return min+' '+(sorted.length===24?'*':parts.join(','))+' * * *'}
+function perDay(every,from,to){every=+every;if(!(every>0))return 0;every=Math.max(1,Math.round(every));const hs=cronHours(from,to);if(every<60)return hs.length*Math.ceil(60/every);const k=Math.max(1,Math.round(every/60));return hs.filter((h,i)=>i%k===0).length}
 /* how many server calls a month the real-push schedule would use. d = optional draft values {every,from,to,quota} */
 function estimate(S,d){
  d=d||{};const e=+(d.every!=null?d.every:S('s.every')),a=+(d.from!=null?d.from:S('s.from')),b=+(d.to!=null?d.to:S('s.to')),q=+(d.quota!=null?d.quota:S('s.quota')),dd=+S('s.days');
- const hrs=Math.max(0,Math.min(24,b>a?b-a:(b===a?24:24-a+b))),perDay=e>0?Math.round(hrs*60/e):0,calls=perDay*dd;
- return{calls,pct:q>0?calls/q*100:0,perDay,hrs,every:e,quota:q}}
+ const hrs=Math.max(0,Math.min(24,b>a?b-a:(b===a?24:24-a+b))),pd=perDay(e,a,b),calls=pd*dd;
+ return{calls,pct:q>0?calls/q*100:0,perDay:pd,hrs,every:e,quota:q,cron:e>0?cron(e,a,b):''}}
 
 function levelOf(S,v){const lv=LV.map(id=>({id,min:+S(id+'.min')})).sort((x,y)=>y.min-x.min);for(const l of lv)if(v>=l.min)return l.id;return lv[lv.length-1].id}
-return{LV,EM,DEF,mk,isCustom,setOv,hm,inWin,parts,atTs,cut,fmt,tick,simulate,estimate,levelOf}
+return{LV,EM,DEF,mk,isCustom,setOv,hm,inWin,parts,atTs,cut,fmt,tick,simulate,estimate,levelOf,cron,perDay,cronHours}
 })();
 /*END-NT-ENGINE*/
 /*NT-UI*/
@@ -1558,10 +1566,10 @@ const NTEVERY=[[1,'every minute'],[2,'every 2 minutes'],[3,'every 3 minutes'],[4
 const ntIsIos=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const ntStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
 function ntLoadLocal(){try{const j=JSON.parse(localStorage.getItem('nt.settings')||'{}');NTS.ov=j.ov||{};NTS.cfg=Object.assign({tasks:{},proj:{},stopUntil:0},j.cfg||{});NTS.st=JSON.parse(localStorage.getItem('nt.state')||'{}')}catch(e){}}
-function ntSaveLocal(){if(STATIC){try{localStorage.setItem('nt.settings',JSON.stringify({ov:NTS.ov,cfg:NTS.cfg}))}catch(e){}return}
+function ntSaveLocal(){if(STATIC){try{localStorage.setItem('nt.settings',JSON.stringify({ov:NTS.ov,cfg:NTS.cfg}))}catch(e){}ntDirty();return}
   clearTimeout(ntSaveLocal.t);ntSaveLocal.t=setTimeout(()=>fetch('/api/notif',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ov:NTS.ov,cfg:NTS.cfg})}).catch(()=>{}),400)}
 /* runs once the page knows whether it is the local tray version or the deployed one (and, when deployed, after sign-in) */
-function ntInit(){if(STATIC){ntLoadLocal();if(S.tab==='notif')render(false)}else fetch('/api/notif').then(r=>r.json()).then(j=>{NTS.ov=j.ov||{};NTS.cfg=Object.assign({tasks:{},proj:{},stopUntil:0},j.cfg||{});if(S.tab==='notif')render(false)}).catch(()=>{})}
+function ntInit(){if(STATIC){ntLoadLocal();ntPull().then(c=>{if(S.tab==='notif')render(false)})}else fetch('/api/notif').then(r=>r.json()).then(j=>{NTS.ov=j.ov||{};NTS.cfg=Object.assign({tasks:{},proj:{},stopUntil:0},j.cfg||{});if(S.tab==='notif')render(false)}).catch(()=>{})}
 function ntBoot(){
   const m=/[#&]tab=([a-z]+)/.exec(location.hash||'');if(m&&TABS.some(t=>t[0]===m[1]))S.tab=m[1];
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.port!=='8765')){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open-tab'&&TABS.some(t=>t[0]===e.data.tab)){S.tab=e.data.tab;render()}})}
@@ -1574,7 +1582,7 @@ const ntUrgMap=()=>{const m=new Map();return x=>{let v=m.get(x.id);if(v==null){v
 function ntShow(n){const o={body:n.body,tag:n.tag,renotify:true,requireInteraction:!!n.sticky,silent:!!n.silent,icon:'icon-192.png',badge:'icon-192.png',data:{tab:n.tab}};
   const fb=()=>{try{const x=new Notification(n.title,o);x.onclick=()=>{window.focus();if(TABS.some(t=>t[0]===n.tab)){S.tab=n.tab;render()}x.close()}}catch(e){}};
   if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(n.title,o):fb()).catch(fb);else fb()}
-function ntFire(){if(!STATIC||typeof Notification==='undefined'||Notification.permission!=='granted'||!T.length)return;
+function ntFire(){if(NTS.pushOn)return;if(!STATIC||typeof Notification==='undefined'||Notification.permission!=='granted'||!T.length)return;
   const out=NT.tick({tasks:T,now:Date.now(),st:NTS.st,S:NT.mk(NTS.ov),cfg:NTS.cfg,urg:ntUrgMap(),proj:x=>projOf(x.group),off:null});
   try{localStorage.setItem('nt.state',JSON.stringify(NTS.st))}catch(e){}
   out.forEach((n,i)=>setTimeout(()=>ntShow(n),i*800))}
@@ -1612,14 +1620,6 @@ function ntDraft(){if(!NTS.draft)NTS.draft={every:+ntv('s.every'),from:+ntv('s.f
 function ntEstHtml(){const S_=NT.mk(NTS.ov),d=ntDraft(),e=NT.estimate(S_,d),cur=NT.estimate(S_),dirty=['every','from','to','quota'].some(k=>+d[k]!==+S_('s.'+k));
   const p=x=>x<10?x.toFixed(2):x.toFixed(1),cls=e.pct>100?'bad':e.pct>80?'warn':'';
   return `<span class="${cls}">≈ <b>${e.calls.toLocaleString()}</b> calls a month · <b>${p(e.pct)}%</b> of the ${e.quota.toLocaleString()} free allowance</span>`+(dirty?` <span class="nt-dr">draft (saved: ${cur.calls.toLocaleString()} · ${p(cur.pct)}%)</span>`:'')}
-function ntPush(){const S_=NT.mk(NTS.ov),d=ntDraft(),dirty=['every','from','to','quota'].some(k=>+d[k]!==+S_('s.'+k));
-  return `<div class="nt-push"><div class="nt-pt">Real push when everything is closed <span>(Phase 2 — nothing here is used yet)</span></div>
-   <div class="nt-row"><label>Check <select class="nt-in" data-ntd="every">${NTEVERY.map(([a,b])=>`<option value="${a}"${+d.every===a?' selected':''}>${b}</option>`).join('')}</select></label>
-   <label>between <input class="nt-in n" type="number" min="0" max="24" data-ntd="from" value="${d.from}"> and <input class="nt-in n" type="number" min="0" max="24" data-ntd="to" value="${d.to}"> o'clock (UTC)</label>
-   <label>free allowance <input class="nt-in w2" type="number" min="1" data-ntd="quota" value="${d.quota}"> calls/month</label></div>
-   <div class="nt-est" id="nt-est">${ntEstHtml()}</div>
-   <div class="nt-row"><button class="btn" data-nt="dapply"${dirty?'':' disabled'}>Apply</button><button class="btn" data-nt="ddiscard"${dirty?'':' disabled'}>Discard</button>${ntChip('s.every')}<span class="nt-sm">Shown as estimated until Apply. Server times are UTC, so daylight saving shifts them by an hour.</span></div></div>`}
-
 /* ---- 24 hour preview ---- */
 function ntPreview(){const now=Date.now(),res=NT.simulate({tasks:T,now,st:JSON.parse(JSON.stringify(NTS.st||{})),S:NT.mk(NTS.ov),cfg:NTS.cfg,urg:ntUrgMap(),proj:x=>projOf(x.group),off:null},24,Math.max(1,Math.min(15,+ntv('g.tick')||1)));
   const by=new Array(24).fill(0),h0=new Date(now).getHours();res.forEach(r=>{by[Math.min(23,Math.floor((r.t-now)/36e5))]++});const mx=Math.max(1,...by);
@@ -1630,7 +1630,7 @@ function ntPreview(){const now=Date.now(),res=NT.simulate({tasks:T,now,st:JSON.p
    <p class="nt-sm" style="margin:6px 0 10px"><b>${res.length}</b> notification${res.length===1?'':'s'} in the next 24 hours${res.length>60?' (first 60 shown)':''}, with today's tasks and your current settings. Nothing is sent by this preview.</p>${rows||'<p class="nt-sm">Nothing would be sent.</p>'}`}
 
 /* ---- the tab ---- */
-function vNotif(){const S_=NT.mk(NTS.ov),perm=typeof Notification==='undefined'?'unsupported':Notification.permission,stop=NTS.cfg.stopUntil||0,stopped=stop>Date.now();
+function vNotif(){ntLazy();const S_=NT.mk(NTS.ov),perm=typeof Notification==='undefined'?'unsupported':Notification.permission,stop=NTS.cfg.stopUntil||0,stopped=stop>Date.now();
   const projs=[...new Set(T.filter(x=>!x.deleted).map(x=>projOf(x.group)))].sort(),q=(NTS.find||'').trim().toLowerCase();
   const perStatus=!STATIC?'<p class="nt-sm">Windows notifications come from the tray app, using these same settings. Keep the tray icon running.</p>'
    :perm==='granted'?'<p class="nt-ok">Notifications are allowed in this browser.</p>':perm==='denied'?'<p class="nt-w">This browser is blocking notifications for this site. Click the padlock in the address bar and allow them, then reload.</p>':perm==='unsupported'?`<p class="nt-w">This browser can’t show notifications here.${ntIsIos()&&!ntStandalone()?' On iPhone and iPad, add this site to your Home Screen first (below), then open it from there.':''}</p>`:`<p class="nt-sm">Not allowed yet.</p><button class="btn pri" data-nt="allow">Allow notifications</button>`;
@@ -1688,19 +1688,104 @@ function ntClick(el){const a=el.dataset.nt,k=el.dataset.k,id=el.dataset.id&&+el.
   else if(a==='test'){if(STATIC){if(typeof Notification!=='undefined'&&Notification.permission==='granted')ntShow({title:'🔴 Test: a Critical task',body:'This is how a notification looks with your settings. Click it to open the dashboard.',tag:'nt-test',level:'crit',sticky:false,tab:ntv('g.clickTab')});else toast('Allow notifications first.')}else fetch('/api/notif/test',{method:'POST'}).then(()=>toast('Sent to Windows. Check the corner of your screen.')).catch(()=>toast('The tray app isn’t responding.'))}
   else if(a==='resetall'){const old={ov:NTS.ov,cfg:NTS.cfg};NTS.ov={};ntSaveLocal();render(false);toast('Everything is back to Auto.',()=>{NTS.ov=old.ov;ntSaveLocal();render(false)})}
   else if(a==='tmute'||a==='tsnz'){const c=Object.assign({},NTS.cfg.tasks[id]||{});if(a==='tmute')c.mute=!c.mute;else c.until=c.until>Date.now()?0:Date.now()+864e5;ntTask(id,c);render(false)}
-  else if(a==='dapply'){const d=NTS.draft;['every','from','to','quota'].forEach(x=>ntSet('s.'+x,d[x]));NTS.draft=null;render(false);toast('Saved. Used once real push is switched on.')}
+  else if(a==='dapply')ntApplySched();
+  else if(a==='pon')ntPushOn();
+  else if(a==='poff')ntPushOff();
+  else if(a==='pdel')ntPushDel(id);
+  else if(a==='ptest')ntPushTest();
+  else if(a==='pstat')ntSched().then(()=>render(false));
   else if(a==='ddiscard'){NTS.draft=null;render(false)}}
 function ntTask(id,c){if(!c.mute&&!(c.until>Date.now())&&!c.every)delete NTS.cfg.tasks[id];else NTS.cfg.tasks[id]=c;ntSaveLocal()}
 function ntChange(t){const d=t.dataset;
-  if(d.ntk!==undefined){const ok=ntSet(d.ntk,t.type==='checkbox'?t.checked:t.value);if(!ok)toast('That value isn’t allowed, so it was left as it was.');render(false)}
+  if(d.ntk!==undefined){const ok=ntSet(d.ntk,t.type==='checkbox'?t.checked:t.value);if(!ok)toast('That value isn’t allowed, so it was left as it was.');if(ok&&/^d\.(name|min)$/.test(d.ntk))ntDevPatch();render(false)}
   else if(d.ntstop!==undefined&&t.value!==''){const v=t.value,n=new Date();NTS.cfg.stopUntil=v==='0'?0:v==='forever'?Date.now()+3650*864e5:v==='tomorrow'?(()=>{const m=NT.hm(ntv('g.snoozeC'));const x=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,Math.floor(m/60),m%60);return x.getTime()})():Date.now()+(+v)*6e4;ntSaveLocal();render(false)}
   else if(d.ntp!==undefined){if(t.checked)NTS.cfg.proj[d.ntp]=1;else delete NTS.cfg.proj[d.ntp];ntSaveLocal();render(false)}
   else if(d.nttr!==undefined){const id=+d.nttr,c=Object.assign({},NTS.cfg.tasks[id]||{}),v=parseInt(t.value,10);if(v>0)c.every=Math.min(10080,v);else delete c.every;ntTask(id,c);render(false)}
   else if(d.ntd!==undefined){const dr=ntDraft(),v=parseFloat(t.value);if(isFinite(v)){const l=NTLIM['s.'+d.ntd];dr[d.ntd]=l?Math.max(l[0],Math.min(l[1],v)):v}render(false)}}
 document.addEventListener('input',e=>{const t=e.target,d=t&&t.dataset;if(!d)return;
-  if(d.ntd!==undefined){const dr=ntDraft(),v=parseFloat(t.value);if(isFinite(v)){dr[d.ntd]=v;const el=document.getElementById('nt-est');if(el)el.innerHTML=ntEstHtml()}}
+  if(d.ntd!==undefined){const dr=ntDraft(),v=parseFloat(t.value);if(isFinite(v)){dr[d.ntd]=v;const el=document.getElementById('nt-est');if(el)el.innerHTML=ntEstHtml();const c=document.getElementById('nt-cron');if(c)c.innerHTML=ntCronHtml()}}
   else if(d.ntfind!==undefined){NTS.find=t.value;const q=t.value.trim().toLowerCase(),el=document.getElementById('nt-finds');if(el){const fs=q?T.filter(x=>!x.deleted&&x.status!=='done'&&x.text.toLowerCase().includes(q)).slice(0,8):[];el.innerHTML=fs.map(x=>{const c=NTS.cfg.tasks[x.id]||{},snz=c.until>Date.now();return `<div class="nt-tr"><span class="nt-tt">${esc(x.text)}</span><span class="nt-sm">${esc(projOf(x.group))}</span><button class="btn" data-nt="tmute" data-id="${x.id}">${c.mute?'Unmute':'Mute'}</button><button class="btn" data-nt="tsnz" data-id="${x.id}">${snz?'Clear snooze':'Snooze 1 day'}</button><label class="nt-sm">repeat <input class="nt-in n" type="number" min="1" max="10080" placeholder="auto" data-nttr="${x.id}" value="${c.every||''}"> min</label></div>`}).join('')}}});
 /*END-NT-UI*/
+/*NT-P2*/
+/* Phase 2: settings sync, real push (subscribe, devices, test) and the server schedule. Only active on the deployed site, after sign-in. */
+const VAPID_PUB='BHjtJNwQOZ9SVpsBksQ7kWZgBWgGi5UCq_GvCzCtGpI03rzUtBh9ytQ3ZDhTJFYZIdhJjgGtk0svlpmpiz7TADo';   // public key from setup-push.mjs; empty until the server side is set up
+const NTP={devs:undefined,here:null,sched:null,msg:'',busy:'',loading:0,sync:'idle'};
+const NTLVL={low:'everything',med:'Medium and up',high:'High and up',crit:'Critical only'};
+const ntU8=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const ntTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return'UTC'}};
+const ntMeta=()=>{try{return JSON.parse(localStorage.getItem('nt.meta')||'{}')}catch(e){return{}}};
+const ntMetaSet=m=>{try{localStorage.setItem('nt.meta',JSON.stringify(m))}catch(e){}};
+const ntStrip=o=>{const r={};for(const k in o)if(!/^d\./.test(k))r[k]=o[k];return r};   // device-only settings (d.*) never leave this device
+function ntDirty(){if(!STATIC||!VAULT_ON||!SB.tok)return;const m=ntMeta();m.dirty=1;ntMetaSet(m);clearTimeout(ntDirty.t);ntDirty.t=setTimeout(ntPushSet,1500)}
+async function ntPushSet(){try{if(!SB.tok)return;const m=ntMeta(),out=await sbReq('notif_settings?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{ov:ntStrip(NTS.ov),cfg:NTS.cfg,tz:ntTz(),updated:new Date().toISOString()}});
+  m.su=out&&out[0]&&out[0].updated;m.dirty=0;ntMetaSet(m);NTP.sync='on'}catch(e){NTP.sync='off'}}
+async function ntPull(){if(!STATIC)return false;let changed=false;
+  try{await syncOnce().catch(()=>{});if(!SB.tok)return false;const m=ntMeta();
+    if(m.dirty){await ntPushSet();return false}
+    const r=await sbReq('notif_settings?select=ov,cfg,tz,updated&limit=1');NTP.sync='on';
+    if(r&&r[0]){
+      if(r[0].updated!==m.su){const dev={};for(const k in NTS.ov)if(/^d\./.test(k))dev[k]=NTS.ov[k];
+        NTS.ov={...(r[0].ov||{}),...dev};NTS.cfg=Object.assign({tasks:{},proj:{},stopUntil:0},r[0].cfg||{});m.su=r[0].updated;ntMetaSet(m);
+        try{localStorage.setItem('nt.settings',JSON.stringify({ov:NTS.ov,cfg:NTS.cfg}))}catch(e){}changed=true}
+      if(r[0].tz!==ntTz())await ntPushSet()}
+    else await ntPushSet()}catch(e){NTP.sync='off'}
+  return changed}
+setInterval(()=>{if(STATIC&&VAULT_ON&&SB.tok&&!document.hidden)ntPull().then(c=>{if(c&&S.tab==='notif')render(false)})},120000);
+function ntLazy(){if(STATIC&&VAULT_ON&&SB.tok&&NTP.devs===undefined&&!NTP.loading){NTP.loading=1;ntDevs()}}
+async function ntDevs(){try{NTP.devs=await sbReq('push_subs?select=id,device,min_level,created,last_ok,endpoint&order=created.asc');
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration(),sub=reg&&reg.pushManager?await reg.pushManager.getSubscription():null;
+    NTP.here=sub?sub.endpoint:null;NTS.pushOn=!!(NTP.here&&NTP.devs.some(d=>d.endpoint===NTP.here))}catch(e){NTP.devs=null}
+  NTP.loading=0;if(S.tab==='notif')render(false)}
+async function ntPushOn(){
+  if(!VAPID_PUB){toast('Real push isn’t switched on for this site yet.');return}
+  if(typeof Notification==='undefined'||!navigator.serviceWorker||!('PushManager' in window)){NTP.msg='This browser can’t receive push messages.';render(false);return}
+  NTP.busy='on';NTP.msg='';render(false);
+  try{if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted')throw new Error('Notifications weren’t allowed.');
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ntU8(VAPID_PUB)});
+    const j=sub.toJSON();
+    await sbReq('push_subs?on_conflict=endpoint',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:ntv('d.name'),min_level:ntv('d.min')}});
+    NTP.msg='Push is on for this device. Try “Send a test from the server”.'}
+  catch(e){NTP.msg='Couldn’t turn on push: '+String(e&&e.message||e).slice(0,140)}
+  NTP.busy='';await ntDevs()}
+async function ntPushOff(){NTP.busy='off';render(false);
+  try{const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();
+    if(sub){await sbReq('push_subs?endpoint=eq.'+encodeURIComponent(sub.endpoint),{method:'DELETE'});await sub.unsubscribe()}
+    NTP.msg='Push is off for this device.'}catch(e){NTP.msg='Couldn’t turn push off: '+String(e&&e.message||e).slice(0,140)}
+  NTP.busy='';await ntDevs()}
+async function ntPushDel(id){try{await sbReq('push_subs?id=eq.'+(+id),{method:'DELETE'});NTP.msg='Device removed.'}catch(e){NTP.msg='Couldn’t remove it: '+String(e&&e.message||e).slice(0,100)}await ntDevs()}
+async function ntDevPatch(){if(!NTS.pushOn||!NTP.here)return;try{await sbReq('push_subs?endpoint=eq.'+encodeURIComponent(NTP.here),{method:'PATCH',body:{device:ntv('d.name'),min_level:ntv('d.min')}});ntDevs()}catch(e){}}
+async function ntPushTest(){NTP.busy='test';NTP.msg='';render(false);
+  try{const r=await realFetch(SB_URL+'/functions/v1/push-check',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB.tok,'Content-Type':'application/json'},body:JSON.stringify({action:'test'})});
+    const j=await r.json().catch(()=>({}));
+    NTP.msg=r.status===404?'The server function isn’t deployed yet.':r.status===401?'The server didn’t accept your sign-in. Sign out and in again.':j.error?'Server said: '+j.error:j.sent>0?'Sent to '+j.sent+' device'+(j.sent===1?'':'s')+'. It should appear in a moment.':'The server ran but delivered nothing'+(j.errors&&j.errors[0]?' ('+j.errors[0]+')':'')+'.'}
+  catch(e){NTP.msg='Couldn’t reach the server function.'}
+  NTP.busy='';render(false)}
+async function ntSched(){try{NTP.sched=await sbReq('rpc/push_status',{method:'POST',body:{}})}catch(e){NTP.sched=null;NTP.msg='Couldn’t read the server schedule ('+String(e&&e.message||'').slice(0,90)+'). Has the setup SQL been run?'}}
+async function ntApplySched(){const d=ntDraft();['every','from','to','quota'].forEach(x=>ntSet('s.'+x,d[x]));NTS.draft=null;
+  const expr=NT.cron(ntv('s.every'),ntv('s.from'),ntv('s.to'));
+  if(STATIC&&VAULT_ON&&SB.tok){try{await sbReq('rpc/set_push_schedule',{method:'POST',body:{expr}});NTP.msg='The server now checks on this schedule (UTC): '+expr;await ntSched()}
+    catch(e){NTP.msg='Saved here, but the server schedule wasn’t changed: '+String(e&&e.message||e).slice(0,120)}}
+  else NTP.msg='Saved. The deployed site’s server job uses these values.';
+  render(false)}
+const ntCronHtml=()=>{const d=ntDraft(),c=NT.cron(d.every,d.from,d.to),s=NTP.sched;
+  return `Server schedule (UTC): <code>${esc(c)}</code>`+(s?` · currently on the server: <code>${esc(s.schedule||'?')}</code>${s.active===false?' (paused)':''}${s.last_run?' · last run '+esc(new Date(s.last_run).toLocaleTimeString()):''}${s.last_http!=null?' · last response '+esc(String(s.last_http)):''}`:'')};
+function ntPush(){const S_=NT.mk(NTS.ov),d=ntDraft(),dirty=['every','from','to','quota'].some(k=>+d[k]!==+S_('s.'+k));
+  const sched=`<div class="nt-row"><label>Check <select class="nt-in" data-ntd="every">${NTEVERY.map(([a,b])=>`<option value="${a}"${+d.every===a?' selected':''}>${b}</option>`).join('')}</select></label>
+   <label>between <input class="nt-in n" type="number" min="0" max="24" data-ntd="from" value="${d.from}"> and <input class="nt-in n" type="number" min="0" max="24" data-ntd="to" value="${d.to}"> o'clock (UTC)</label>
+   <label>free allowance <input class="nt-in w2" type="number" min="1" data-ntd="quota" value="${d.quota}"> calls/month</label></div>
+   <div class="nt-est" id="nt-est">${ntEstHtml()}</div><div class="nt-est" id="nt-cron">${ntCronHtml()}</div>
+   <div class="nt-row"><button class="btn" data-nt="dapply"${dirty?'':' disabled'}>Apply</button><button class="btn" data-nt="ddiscard"${dirty?'':' disabled'}>Discard</button>${STATIC?'<button class="btn" data-nt="pstat">Check the server</button>':''}${ntChip('s.every')}</div>
+   <p class="nt-sm" style="margin:6px 0 0">The server counts each check as one call, so a shorter gap uses more of the free allowance. Server times are UTC, so daylight saving shifts them by an hour.</p>`;
+  if(!STATIC)return `<div class="nt-push"><div class="nt-pt">Real push when everything is closed</div><p class="nt-sm">Set this up from the deployed website: open it, sign in and use this card there. Values here are only saved.</p>${sched}</div>`;
+  const devs=NTP.devs,here=NTS.pushOn,busy=NTP.busy;
+  const devRows=Array.isArray(devs)?devs.map(x=>`<div class="nt-tr"><span class="nt-tt">${esc(x.device||'Device')}${x.endpoint===NTP.here?' <i class="nt-chip c">this device</i>':''}</span><span class="nt-sm">shows ${esc(NTLVL[x.min_level]||x.min_level)} · ${x.last_ok?'last delivered '+esc(new Date(x.last_ok).toLocaleString()):'nothing delivered yet'}</span><button class="btn" data-nt="pdel" data-id="${x.id}">Remove</button></div>`).join(''):'';
+  return `<div class="nt-push"><div class="nt-pt">Real push when everything is closed</div>
+   ${!VAPID_PUB?'<p class="nt-w">Not switched on for this site yet: the server side still needs to be set up.</p>':devs===null?'<p class="nt-w">Couldn’t read your devices. Has the setup SQL been run?</p>':''}
+   ${VAPID_PUB?`<div class="nt-row">${here?`<button class="btn" data-nt="poff"${busy?' disabled':''}>Turn off push on this device</button>`:`<button class="btn pri" data-nt="pon"${busy?' disabled':''}>${busy==='on'?'Turning on…':'Turn on push for this device'}</button>`}<button class="btn" data-nt="ptest"${busy||!(devs&&devs.length)?' disabled':''}>${busy==='test'?'Sending…':'Send a test from the server'}</button></div>`:''}
+   ${NTP.msg?`<p class="nt-sm" style="margin:8px 0 0">${esc(NTP.msg)}</p>`:''}${devRows?`<div style="margin-top:8px">${devRows}</div>`:''}
+   <div class="nt-pt" style="margin-top:14px">Schedule and free-allowance estimate</div>${sched}</div>`}
+/*END-NT-P2*/
 ntBoot();
 initStorage().then(()=>{ntInit();load()});
 </script></body></html>

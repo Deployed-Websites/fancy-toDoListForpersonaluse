@@ -15,3 +15,5 @@ default.local.json
 config.local.json
 notif.local.json
 notif-state.local.json
+push-secrets.local.txt
+*.local.txt
