@@ -1,5 +1,5 @@
 import json,os,time,shutil,threading,http.server,socketserver
-H=os.path.dirname(os.path.abspath(__file__));SEED=os.path.join(H,"tasks.json");F=os.path.join(H,"tasks.local.json");HF=os.path.join(H,"history.json");NF=os.path.join(H,"notes.json");BD=os.path.join(H,"backups");L=threading.Lock()
+H=os.path.dirname(os.path.abspath(__file__));SEED=os.path.join(H,"tasks.json");F=os.path.join(H,"tasks.local.json");HF=os.path.join(H,"history.json");NF=os.path.join(H,"notes.json");BD=os.path.join(H,"backups");DF=os.path.join(H,"default.local.json");L=threading.Lock();RETAIN=7*86400  # deleted tasks are removed for good after 7 days
 def _load(p,d):
     try:
         with open(p,encoding="utf-8") as f:return json.load(f)
@@ -9,7 +9,14 @@ def _save(p,o):  # atomic: write temp, then replace, so a crash never leaves a h
     with open(tmp,"w",encoding="utf-8") as f:json.dump(o,f,indent=1,ensure_ascii=False)
     os.replace(tmp,p)
 def _wt(x):return 1 if x["status"]=="done" else (x.get("progress",50)/100 if x["status"]=="part" else 0)
-def _pct(t):return round(sum(_wt(x) for x in t)/len(t)*100,1) if t else 0
+def _live(t):return [x for x in t if not x.get("deleted")]
+def _now():return time.strftime("%Y-%m-%dT%H:%M:%S")
+def _ts(s):
+    try:return time.mktime(time.strptime(str(s)[:19],"%Y-%m-%dT%H:%M:%S"))
+    except Exception:return time.time()
+def _purge(t):return [x for x in t if not (x.get("deleted") and time.time()-_ts(x.get("dts"))>RETAIN)]
+def _pct(t):
+    t=_live(t);return round(sum(_wt(x) for x in t)/len(t)*100,1) if t else 0
 def _backup(force=False):  # snapshot of the state BEFORE a change (at most one per 10s unless forced)
     if not os.path.exists(F):return
     os.makedirs(BD,exist_ok=True);names=sorted(os.listdir(BD))
@@ -25,6 +32,7 @@ def _backups():
     for n in sorted(os.listdir(BD),reverse=True)[:30]:
         t=_load(os.path.join(BD,n),None)
         if t is None:continue
+        t=_live(t)
         ts=n[6:21]
         out.append({"name":n,"t":f"{ts[:4]}-{ts[4:6]}-{ts[6:8]}T{ts[9:11]}:{ts[11:13]}:{ts[13:15]}","pct":_pct(t),"done":sum(x["status"]=="done" for x in t),"part":sum(x["status"]=="part" for x in t),"total":len(t)})
     return out
@@ -49,7 +57,11 @@ class Q(http.server.BaseHTTPRequestHandler):
     def _j(s,o,c=200):s._send(json.dumps(o).encode(),"application/json",c)
     def do_GET(s):
         with L:
-            if s.path.startswith("/api/tasks"):return s._j(_load(F,[]))
+            if s.path.startswith("/api/tasks"):
+                t=_load(F,[]);p=_purge(t)
+                if len(p)!=len(t):_save(F,p)
+                return s._j(p)
+            if s.path.startswith("/api/default"):return s._j(_load(DF,{}))
             if s.path.startswith("/api/history"):return s._j(_load(HF,[]))
             if s.path.startswith("/api/notes"):return s._j(_load(NF,{}))
             if s.path.startswith("/api/backups"):return s._j(_backups())
@@ -72,12 +84,51 @@ class Q(http.server.BaseHTTPRequestHandler):
                 name=os.path.basename(d["name"]);p=os.path.join(BD,name)
                 if not (name.startswith("tasks-") and os.path.exists(p)):return s._j({"ok":0},404)
                 _backup(force=True);shutil.copy2(p,F);t=_load(F,[]);_log(t,{"id":None,"text":"Restored backup "+name,"group":"","from":None,"to":None});return s._j({"ok":1})
-            t=_load(F,[])
+            t=_purge(_load(F,[]))
             if s.path.startswith("/api/add"):
                 x={"id":max([y["id"] for y in t]+[-1])+1,"group":d["group"],"text":d["text"].strip(),"status":"todo","progress":0}
                 if not x["text"]:return s._j({"ok":0},400)
                 _backup();idx=max([i for i,y in enumerate(t) if y["group"]==x["group"]]+[len(t)-1])+1;t.insert(idx,x)
                 _save(F,t);_log(t,{"id":x["id"],"text":x["text"],"group":x["group"],"from":None,"to":"todo","pfrom":None,"pto":0,"kind":"add"});return s._j(x)
+            if s.path.startswith(("/api/delete","/api/undelete","/api/purge")):  # soft delete with a way back
+                kind=s.path.split("/")[2].split("?")[0];x=next((y for y in t if y["id"]==d["id"]),None)
+                if not x:return s._j({"ok":0},404)
+                _backup(force=True);st=x["status"]
+                if kind=="delete":x["deleted"]=True;x["dts"]=_now()
+                elif kind=="undelete":x.pop("deleted",None);x.pop("dts",None)
+                else:t.remove(x)
+                _save(F,t);_log(t,{"id":x["id"],"text":x["text"],"group":x["group"],"from":None,"to":None,"kind":kind,"prev":st});return s._j({"ok":1})
+            if s.path.startswith("/api/default"):  # set / revert / swap (undo+redo) the default list
+                cur=_load(DF,{});act=d.get("action")
+                if act=="set":
+                    prev={k:cur[k] for k in ("ts","tasks") if k in cur} or None
+                    _save(DF,{"ts":_now(),"tasks":_live(t),"prev":prev})
+                elif act=="undo":  # swaps current and previous, so undoing twice is a redo
+                    prev=cur.get("prev") or {}
+                    if not cur.get("tasks") and not prev:return s._j({"ok":0},400)
+                    _save(DF,{**prev,"prev":{k:cur[k] for k in ("ts","tasks") if k in cur}})
+                elif act=="revert":
+                    if not cur.get("tasks"):return s._j({"ok":0},400)
+                    _backup(force=True);snap={x["id"]:x for x in cur["tasks"]};out=[];seen=set();evs=[]
+                    def _pg(x):return x.get("progress",100 if x["status"]=="done" else 50 if x["status"]=="part" else 0)
+                    def _ev(x,**k):return dict({"id":x["id"],"text":x["text"],"group":x["group"]},**k)
+                    for x in t:
+                        seen.add(x["id"]);y=snap.get(x["id"])
+                        if y:
+                            if x.get("deleted"):evs.append(_ev(y,**{"from":None,"to":None,"kind":"undelete","prev":x["status"]}))
+                            elif x["status"]!=y["status"] or _pg(x)!=_pg(y):evs.append(_ev(y,**{"from":x["status"],"to":y["status"],"pfrom":_pg(x),"pto":_pg(y),"kind":"revert"}))
+                            out.append(dict(y))
+                        else:
+                            if not x.get("deleted"):
+                                evs.append(_ev(x,**{"from":None,"to":None,"kind":"delete","prev":x["status"]}));x["deleted"]=True;x["dts"]=_now()
+                            out.append(x)
+                    for i,y in snap.items():
+                        if i not in seen:out.append(dict(y));evs.append(_ev(y,**{"from":None,"to":y["status"],"pfrom":None,"pto":_pg(y),"kind":"add"}))
+                    _save(F,out)
+                    for e in evs:_log(out,e)
+                    _log(out,{"id":None,"text":"Reverted to the default list","group":"","from":None,"to":None})
+                else:return s._j({"ok":0},400)
+                return s._j({"ok":1})
             if s.path.startswith("/api/urgency"):
                 for x in t:
                     if x["id"]==d["id"]:
@@ -87,7 +138,7 @@ class Q(http.server.BaseHTTPRequestHandler):
                         _save(F,t)
                 return s._j({"ok":1})
             if s.path.startswith("/api/batch"):  # revert several tasks at once (one backup, each change logged)
-                by={x["id"]:x for x in t}
+                _backup(force=True);by={x["id"]:x for x in t}
                 for c in d["changes"]:
                     x=by.get(c["id"])
                     if x:

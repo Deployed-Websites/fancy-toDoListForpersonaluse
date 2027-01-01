@@ -10,3 +10,4 @@ __pycache__/
 node_modules
 tasks.local.json
 pull.log
+default.local.json

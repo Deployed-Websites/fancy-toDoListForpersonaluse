@@ -39,3 +39,12 @@ edits saved from the deployed site without ever merging or overwriting your work
 ## Archive
 The original Django + React version (hosted on Render) is preserved unchanged on the branch
 `archive/old-framework`.
+
+## Token, deleting, defaults and small screens
+
+- **Token safety (deployed site):** the GitHub token is stored *encrypted* in your browser (AES-GCM, key derived from your passphrase with PBKDF2, 250,000 rounds). It is never saved in plain text. You unlock it with the passphrase on each visit and it lives only in memory until you close the tab. Use a fine-grained token limited to this repository with **Contents: Read and write**. Lock or forget it any time from **Activity -> Sync to repo**.
+- **Closing the tab saves:** hiding or closing the page sends one quick write per changed file. If the repo moved on meanwhile, GitHub refuses it (nothing is overwritten) and the edits merge the next time you open the site.
+- **Deleting tasks:** the trash button on a task is a soft delete. Deleted tasks sit in **Activity -> Recently deleted** for 7 days and can be restored (or deleted forever) at any time, then are removed for good. Deletions sync like any other edit, and the newest change wins when two devices disagree.
+- **Default list:** **Activity -> Default list** saves the current tasks (status, progress, urgency) as your default, and **Revert to default** puts everything back. Tasks added after the default are moved to Recently deleted, not destroyed. The default is stored in `default.local.json` locally and `shared-default.json` on the deployed site.
+- **Undo and redo:** every action shows an Undo button, and the toast after an undo offers Redo. Bigger actions (batch revert, revert to default, delete forever) save a restore point first and can be undone from it. The Activity log has per-change Undo as well.
+- **Phones and tablets:** the layout adapts below 900 px (tablet) and 700 px (phone), with larger tap targets, stacked cards and a scrollable tab bar.
