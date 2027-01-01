@@ -146,6 +146,18 @@ class Q(http.server.BaseHTTPRequestHandler):
                         else:x["urgency"]=round(max(0,min(100,float(d["value"]))),1)
                         _save(F,t)
                 return s._j({"ok":1})
+            if s.path.startswith("/api/bulk"):  # delete / restore / purge many tasks at once (a whole section or project): one restore point, one save, one history entry
+                act=d.get("action");ids={i for i in (d.get("ids") or [])[:5000] if isinstance(i,int)}
+                if act not in ("delete","undelete","purge") or not ids:return s._j({"ok":0},400)
+                hit=[x for x in t if x["id"] in ids and (act!="delete" or not x.get("deleted")) and (act!="undelete" or x.get("deleted"))]
+                if not hit:return s._j({"ok":1,"n":0})
+                _backup(force=True)
+                for x in hit:
+                    if act=="delete":x["deleted"]=True;x["dts"]=_now()
+                    elif act=="undelete":x.pop("deleted",None);x.pop("dts",None)
+                    else:t.remove(x)
+                lab=str(d.get("label") or "tasks")[:120];verb={"delete":"Deleted","undelete":"Restored","purge":"Deleted forever"}[act]
+                _save(F,t);_log(t,{"id":None,"text":f"{verb} {lab} ({len(hit)} task{'s' if len(hit)!=1 else ''})","group":"","from":None,"to":None,"kind":"bulk","ids":[x["id"] for x in hit]});return s._j({"ok":1,"n":len(hit)})
             if s.path.startswith("/api/import"):  # bulk add / update from a file: one restore point, one save, one history entry
                 ST=("todo","part","done")
                 def _pr(v):
