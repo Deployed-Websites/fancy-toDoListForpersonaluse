@@ -11,3 +11,5 @@ node_modules
 tasks.local.json
 pull.log
 default.local.json
+*.local.sql
+config.local.json

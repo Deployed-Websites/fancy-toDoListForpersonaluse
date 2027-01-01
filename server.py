@@ -1,5 +1,5 @@
 import json,os,time,shutil,threading,http.server,socketserver
-H=os.path.dirname(os.path.abspath(__file__));SEED=os.path.join(H,"tasks.json");F=os.path.join(H,"tasks.local.json");HF=os.path.join(H,"history.json");NF=os.path.join(H,"notes.json");BD=os.path.join(H,"backups");DF=os.path.join(H,"default.local.json");L=threading.Lock();RETAIN=7*86400  # deleted tasks are removed for good after 7 days
+H=os.path.dirname(os.path.abspath(__file__));SEED=os.path.join(H,"tasks.json");F=os.path.join(H,"tasks.local.json");HF=os.path.join(H,"history.json");NF=os.path.join(H,"notes.json");BD=os.path.join(H,"backups");DF=os.path.join(H,"default.local.json");CF=os.path.join(H,"config.local.json");L=threading.Lock();RETAIN=7*86400  # deleted tasks are removed for good after 7 days
 def _load(p,d):
     try:
         with open(p,encoding="utf-8") as f:return json.load(f)
@@ -62,10 +62,11 @@ class Q(http.server.BaseHTTPRequestHandler):
                 if len(p)!=len(t):_save(F,p)
                 return s._j(p)
             if s.path.startswith("/api/default"):return s._j(_load(DF,{}))
+            if s.path.startswith("/api/config"):return s._j(_load(CF,{}))   # personal project text lives here, not in the public page
             if s.path.startswith("/api/history"):return s._j(_load(HF,[]))
             if s.path.startswith("/api/notes"):return s._j(_load(NF,{}))
             if s.path.startswith("/api/backups"):return s._j(_backups())
-        s._send(open(os.path.join(H,"index.html"),"rb").read(),"text/html; charset=utf-8")
+        s._send(open(os.path.join(H,"index.html"),"rb").read().replace(b"\r\n",b"\n"),"text/html; charset=utf-8")
     def do_POST(s):
         d=json.loads(s.rfile.read(int(s.headers["Content-Length"])))
         if s.path.startswith("/api/report"):  # PDF / Word with charts + diagrams

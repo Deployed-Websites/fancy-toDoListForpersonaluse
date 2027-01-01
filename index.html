@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Task Dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gl8rd1i1T/jEQp8W1opOYHpj6NylruZpDIAJKNOtLWc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Task Dashboard</title>
 <style>
 :root{--bg:#0d0e13;--s1:#151722;--s2:#1b1e2c;--bd:#262a3d;--tx:#e8eaf4;--mu:#8a90aa;--ac:#7c8cff;--done:#34d399;--part:#fbbf24;--todo:#4b5570;--r:14px}
 *{box-sizing:border-box}
@@ -142,7 +142,10 @@ img,svg{max-width:100%}
   header h1{font-size:16px}
 }
 @media(hover:none){.hov{cursor:pointer}}
-</style></head><body><div class="wrap">
+#gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg,#0f1218);z-index:50}#gate[hidden]{display:none}
+#gate form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;padding:28px;border-radius:16px;background:var(--card,#181c25);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#gate h2{margin:0 0 2px;font-size:22px}#gate input{padding:12px 14px;border-radius:10px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font:inherit;font-size:16px}#gate .bad{color:#ef6a6a}
+</style></head><body><div id="gate" hidden><form id="gform" autocomplete="on"><h2>Task dashboard</h2><p id="gmsg" class="meta">Sign in to open your tasks.</p><input id="gemail" type="email" name="email" autocomplete="username" placeholder="Email" required><input id="gpass" type="password" name="password" autocomplete="current-password" placeholder="Password" required><button id="gbtn" class="btn pri" type="submit">Sign in</button><p class="meta" style="margin:0;font-size:12px">Your password also unlocks the encrypted copy kept in this browser. It is never stored.</p></form></div><div class="wrap">
 <header><h1>📊 Task Dashboard</h1><div style="margin-left:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="pills" id="scale"></div><div class="live" style="margin-left:0"><span class="dot"></span><span id="ago">live</span></div></div></header>
 <nav id="tabs"></nav><p class="hint" id="hint"></p><main id="view"></main></div>
 <div id="tip"></div><div id="toast"></div>
@@ -151,11 +154,11 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RET_DAYS=7,LBL={todo:'To do',part:'In progress',done:'Done'},LLM_ST={todo:'todo',part:'in_progress',done:'done'},W={todo:0,part:.5,done:1},COL={todo:'#4b5570',part:'#fbbf24',done:'#34d399'};
 const PAL=['#7c8cff','#34d399','#f472b6','#fbbf24','#22d3ee','#a78bfa','#fb923c','#60a5fa','#f87171','#2dd4bf','#a3e635'];
 const TABS=[['overview','Overview','Your overall picture. Click a project to go deeper.'],['projects','Projects','Every project in depth. Open one for its full stage-by-stage page.'],['board','Board','Drag tasks between columns to update their status.'],['activity','Activity','What changed and when. Undo any change from here.'],['export','Export','Turn your tasks and notes into a clean summary for an LLM or for a person.']];
-const DESC={Dissertation:'Organ localisation from overhead depth images that holds up under sensor noise, drop-off and occlusion: data → corruptions → denoiser → localiser → testing → write-up.','Portfolio Site':'Design, build and launch the portfolio site (target: March).','Learning & Reading':'Articles, courses and referencing skills.','Side Projects & Infra':'Cashflow, ongoing projects and Kubernetes automation.','Life Admin & Events':'Events and errands, including the driving test.'};
-const PLAN={Dissertation:'Do next: get more data (A) → add corruptions (B) and build the baseline localiser (D) → then start testing (E).'};
+const DESC={};
+const PLAN={};
 let T=[],TR=[],D={},H=[],N={},B=[],last=0,S={tab:'overview',proj:null,col:{},noteOpen:{},bproj:'all',pend:false,urgOpen:{},sortU:false,olderOpen:false,recentN:(()=>{try{return+localStorage.getItem('recentN')||10}catch(e){return 10}})()};
 let E={aud:'llm',fmt:'md',scope:'all',proj:'Dissertation',chunk:'',picked:{},st:{todo:1,part:1,done:1},notes:1,log:1,prompt:''};
-const isTh=g=>/^([A-F]\.|Gaps)/.test(g),projOf=g=>isTh(g)?'Dissertation':g;
+const PRULES=[],projRule=g=>PRULES.find(r=>r.re.test(g)),isTh=g=>!!projRule(g),projOf=g=>{const r=projRule(g);return r?r.name:g};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const wt=x=>x.status==='done'?1:x.status==='part'?(x.progress??50)/100:0,prog0=t=>t.status==='done'?100:t.status==='part'?(t.progress??50):0;
 const pct=a=>a.length?a.reduce((s,x)=>s+wt(x),0)/a.length*100:0,cnt=(a,k)=>a.filter(x=>x.status===k).length;
@@ -169,11 +172,19 @@ function tip(e,h){const t=$('#tip');t.innerHTML=h;t.style.opacity=1;t.style.left
 const untip=()=>$('#tip').style.opacity=0;
 const num=(v,suf='',dec=0)=>`<span class="num" data-v="${v}" data-dec="${dec}" data-suf="${suf}">${(+v).toFixed(dec)}${suf}</span>`;
 
-/* ---------- storage: local Python server if present, otherwise static (GitHub Pages) ---------- */
+/* ---------- storage ----------
+   Tray app (127.0.0.1): plain JSON files on your PC, no login.
+   Deployed site: your data lives in Supabase. This browser keeps an ENCRYPTED copy (AES-GCM) whose key is made from your
+   sign-in password. The key, the password and the session exist only in memory, never on disk, so nothing is readable
+   from storage while you are signed out. */
 const realFetch=window.fetch.bind(window);let STATIC=false;
-const LSg=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},LSs=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const VK=/^td\.(tasks|hist|notes|nts|bk|default|cfg|meta|base|nbase|hbase)$/,MEM={};let VAULT_ON=false;
+const LSg=(k,d)=>{try{if(STATIC&&VK.test(k)){if(!VAULT_ON)return d;const v=MEM[k];return v===undefined?d:JSON.parse(v)}const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const LSs=(k,v)=>{if(STATIC&&VK.test(k)){if(!VAULT_ON)return;MEM[k]=JSON.stringify(v);vaultDirty();return}localStorage.setItem(k,JSON.stringify(v))};
 const lnow=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};
-const RETAIN_MS=7*864e5,purgeOld=t=>t.filter(x=>!(x.deleted&&(x.purged||Date.now()-new Date(x.dts)>RETAIN_MS)&&(!SYNC_OK()||!hasBox()||!LSg('td.dirty',0))));
+const newId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
+const SB_URL='https://vtivmamvsjmpqritbfzw.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ0aXZtYW12c2ptcHFyaXRiZnp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg4MDA3NTMsImV4cCI6MjExNDM3Njc1M30.AR6wXnVugR58E7dfYoDp2D3ULAJmBX1WL56DhEHs9jw';
+const RETAIN_MS=7*864e5,purgeOld=t=>STATIC?t.map(x=>x.deleted&&!x.purged&&Date.now()-new Date(x.dts)>RETAIN_MS?{...x,purged:true}:x):t.filter(x=>!(x.deleted&&(x.purged||Date.now()-new Date(x.dts)>RETAIN_MS)));
 const sW=x=>x.status==='done'?1:x.status==='part'?(x.progress??50)/100:0,sPct=t=>{t=t.filter(x=>!x.deleted);return t.length?Math.round(t.reduce((a,x)=>a+sW(x),0)/t.length*1000)/10:0};
 function sBackup(force){const t=LSg('td.tasks',[]),bk=LSg('td.bk',[]),l=bk[bk.length-1];if(l&&!force&&Date.now()-l.ms<1e4)return;bk.push({ms:Date.now(),t:lnow(),tasks:t});LSs('td.bk',bk.slice(-40))}
 function sLog(t,ev){const h=LSg('td.hist',[]);ev.t=lnow();ev.uid=ev.uid||Date.now().toString(36)+Math.random().toString(36).slice(2,7);ev.pct=sPct(t);const l=h[h.length-1];
@@ -187,7 +198,7 @@ async function fakeApi(url,opts){const p=url.split('?')[0].replace(/^.*\/api\//,
     return jres({},404)}
   if(p==='notes'){const n=LSg('td.notes',{});if((d.text||'').trim())n[d.key]=d.text;else delete n[d.key];LSs('td.notes',n);const nts=LSg('td.nts',{});nts[d.key]=lnow();LSs('td.nts',nts);return jres({ok:1})}
   if(p==='restore'){const b=LSg('td.bk',[]).find(x=>'b'+x.ms===d.name);if(!b)return jres({ok:0},404);sBackup(true);LSs('td.tasks',b.tasks.map(x=>({...x,ts:lnow()})));sLog(b.tasks,{id:null,text:'Restored a backup',group:'',from:null,to:null});return jres({ok:1})}
-  if(p==='add'){const x={id:Math.max(-1,...t.map(y=>y.id))+1,group:d.group,text:(d.text||'').trim(),status:'todo',progress:0,ts:lnow()};if(!x.text)return jres({ok:0},400);sBackup();let i=t.length;t.forEach((y,k)=>{if(y.group===x.group)i=k+1});t.splice(i,0,x);LSs('td.tasks',t);sLog(t,{id:x.id,text:x.text,group:x.group,from:null,to:'todo',pfrom:null,pto:0,kind:'add'});return jres(x)}
+  if(p==='add'){const x={id:newId(),group:d.group,text:(d.text||'').trim(),status:'todo',progress:0,ts:lnow()};if(!x.text)return jres({ok:0},400);sBackup();let i=t.length;t.forEach((y,k)=>{if(y.group===x.group)i=k+1});t.splice(i,0,x);LSs('td.tasks',t);sLog(t,{id:x.id,text:x.text,group:x.group,from:null,to:'todo',pfrom:null,pto:0,kind:'add'});return jres(x)}
   if(p==='urgency'){const x=t.find(y=>y.id===d.id);if(x){sBackup();x.ts=lnow();if(d.value==null)delete x.urgency;else x.urgency=Math.round(Math.max(0,Math.min(100,+d.value))*10)/10;LSs('td.tasks',t)}return jres({ok:1})}
   if(p==='batch'){sBackup(true);const by={};t.forEach(x=>by[x.id]=x);(d.changes||[]).forEach(c=>{const x=by[c.id];if(x){const ns=c.status;sApply(t,x,ns,ns==='done'?100:ns==='todo'?0:Math.max(1,Math.min(99,+c.progress||50)),'revert')}});return jres({ok:1})}
   if(p==='progress'||p==='status'){const x=t.find(y=>y.id===d.id);if(x){if(p==='progress'){const q=Math.max(0,Math.min(100,Math.round(+d.progress)));sApply(t,x,q===0?'todo':q>=100?'done':'part',q,'progress')}else{const ns=d.status;sApply(t,x,ns,ns==='done'?100:ns==='todo'?0:Math.max(1,Math.min(99,Math.round(+d.progress||50))),'status')}}return jres({ok:1})}
@@ -204,100 +215,185 @@ async function fakeApi(url,opts){const p=url.split('?')[0].replace(/^.*\/api\//,
       cur.tasks.forEach(y=>{if(!seen.has(y.id))out.push({...y,ts:lnow()})});LSs('td.tasks',out);evs.forEach(e=>sLog(out,e));sLog(out,{id:null,text:'Reverted to the default list',group:'',from:null,to:null})}
     else return jres({ok:0},400);return jres({ok:1})}
   if(p==='report')return jres({error:'PDF/Word need the local server'},501);return jres({},404)}
-window.fetch=(u,o)=>{if(STATIC&&typeof u==='string'&&u.includes('/api/')){const pr=fakeApi(u,o);if(o&&o.method==='POST'&&/\/api\/(status|progress|add|urgency|batch|restore|notes|delete|undelete|purge|default)/.test(u))pr.then(()=>{LSs('td.dirty',1);schedPush()});return pr}return realFetch(u,o)};
-async function initStorage(){
-  try{const r=await realFetch('api/tasks',{cache:'no-store'});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){STATIC=false;return}}catch(e){}
-  STATIC=true;if(localStorage.getItem('td.token')){localStorage.removeItem('td.token');setTimeout(()=>toast('An old plain-text token was removed. Add it again with a passphrase.'),800)}
-  if(LSg('td.tasks',null)===null||!LSg('td.dirty',0)){await pullShared();
-    if(LSg('td.tasks',null)===null)LSs('td.tasks',[]);
-    if(LSg('td.hist',null)===null)LSs('td.hist',[{t:lnow(),uid:'init-'+Date.now().toString(36),pct:sPct(LSg('td.tasks',[])),id:null,text:'Loaded shared tasks.json',group:'',from:null,to:null}])}}
-/* ---------- deployed site: keep tasks, notes and history in the repo (batched, merged, flushed on close) ---------- */
-const SYNC={tok:'',cache:{},st:'idle',msg:'',timer:null,busy:false,again:false,
-  repo(){const o=LSg('td.syncrepo','');if(o&&o.includes('/')){const[a,b]=o.split('/');return{o:a,r:b}}return{o:location.hostname.split('.')[0],r:location.pathname.split('/').filter(Boolean)[0]||''}}};
-const SYNC_OK=()=>STATIC&&(/\.github\.io$/.test(location.hostname)||!!LSg('td.syncrepo',''));
-const ghApi=()=>LSg('td.ghapi','https://api.github.com'),ghTok=()=>SYNC.tok||'',syncDelay=()=>+LSg('td.syncdelay',30000);
-const b64=x=>btoa(unescape(encodeURIComponent(x))),unb64=x=>decodeURIComponent(escape(atob(x.replace(/\s/g,''))));
-const ghH=()=>({'Authorization':'Bearer '+ghTok(),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
-async function ghFile(path){const{o,r}=SYNC.repo(),res=await realFetch(`${ghApi()}/repos/${o}/${r}/contents/${path}?ref=main&t=${Date.now()}`,{headers:ghH(),cache:'no-store'});
-  if(res.status===404)return{sha:null,data:null};if(!res.ok)throw new Error(path+': HTTP '+res.status);const j=await res.json();let d=null;try{d=JSON.parse(unb64(j.content))}catch(e){}return{sha:j.sha,data:d}}
-const ghGet=()=>ghFile('tasks.json');
-async function ghPut(path,obj,sha,msg){const{o,r}=SYNC.repo(),body={message:msg,content:b64(JSON.stringify(obj,null,1)+'\n'),branch:'main'};if(sha)body.sha=sha;const bs=JSON.stringify(body);
-  const res=await realFetch(`${ghApi()}/repos/${o}/${r}/contents/${path}`,{method:'PUT',keepalive:bs.length<60000,headers:{...ghH(),'Content-Type':'application/json'},body:bs});
-  if(res.status===409||res.status===422)return{r:'conflict'};if(!res.ok)throw new Error(path+': HTTP '+res.status);let j={};try{j=await res.json()}catch(e){}return{r:'ok',sha:j.content&&j.content.sha}}
-/* merge rules: per task the newest change (ts) wins; notes per key by time; history is a de-duplicated union */
-function mergeTasks(remote,local){const out=Array.isArray(remote)?remote.map(x=>({...x})):[],by={};out.forEach(x=>by[x.id]=x);let mx=Math.max(-1,...out.map(x=>x.id),...local.map(x=>x.id));
-  local.forEach(l=>{const r=by[l.id];if(!r){const n={...l};out.push(n);by[n.id]=n;return}
-    if(r.text!==l.text||r.group!==l.group){const n={...l,id:++mx};out.push(n);by[n.id]=n;return}
-    if((l.ts||'')>(r.ts||'')){const k=out.indexOf(r);out[k]={...l};by[l.id]=out[k]}});return out}
-const purgeMerged=t=>t.filter(x=>!(x.deleted&&(x.purged||Date.now()-new Date(x.dts)>RETAIN_MS)));
-const mergeDefault=(r,l)=>{const ok=x=>x&&(x.tasks||x.prev);if(!ok(r))return ok(l)?l:null;if(!ok(l))return r;return(l.mts||l.ts||'')>=(r.mts||r.ts||'')?l:r};
-function mergeNotes(remote,lt,ls){const out={},R=remote&&!Array.isArray(remote)?remote:{};Object.keys(R).forEach(k=>out[k]={t:R[k].t||'',ts:R[k].ts||''});
-  new Set([...Object.keys(lt),...Object.keys(ls)]).forEach(k=>{const t=ls[k]||'',o=out[k];if(!o||t>(o.ts||''))out[k]={t:lt[k]||'',ts:t}});return out}
-function mergeHist(remote,local){const R=Array.isArray(remote)?remote:[],m=new Map(),key=e=>e.uid||[e.t,e.id,e.to,e.pto,e.kind].join('|');
-  [...R,...local].forEach(e=>{const k=key(e),o=m.get(k);if(!o||(e.t||'')>=(o.t||''))m.set(k,e)});
-  return[...m.values()].sort((a,b)=>(a.t||'').localeCompare(b.t||'')).slice(-2000)}
-async function pullShared(){const C=SYNC.cache,get=async p=>{if(SYNC_OK()&&ghTok()){try{const f=await ghFile(p);C[p]={sha:f.sha,data:f.data};return f.data}catch(e){setSync('error',e.message)}}try{const r=await realFetch(p+'?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
-  const t=await get('tasks.json');if(Array.isArray(t))LSs('td.tasks',t);
-  const n=await get('shared-notes.json');if(n&&!Array.isArray(n)){const nt={},ns={};Object.keys(n).forEach(k=>{ns[k]=n[k].ts||'';if(n[k].t)nt[k]=n[k].t});LSs('td.notes',nt);LSs('td.nts',ns)}
-  const h=await get('shared-history.json');if(Array.isArray(h)&&h.length)LSs('td.hist',h);
-  const df=await get('shared-default.json');if(df&&(df.tasks||df.prev))LSs('td.default',df)}
-/* ---------- the GitHub token: stored encrypted with your passphrase, decrypted only in memory ---------- */
-const TE=new TextEncoder(),TD=new TextDecoder(),tob=u=>btoa(String.fromCharCode(...new Uint8Array(u))),fromb=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-async function deriveKey(pass,salt){const km=await crypto.subtle.importKey('raw',TE.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
-async function encToken(tok,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await deriveKey(pass,salt);return{v:1,salt:tob(salt),iv:tob(iv),ct:tob(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,TE.encode(tok)))}}
-async function decToken(box,pass){const k=await deriveKey(pass,fromb(box.salt));return TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:fromb(box.iv)},k,fromb(box.ct)))}
-function hasBox(){return!!LSg('td.tokenc',null)}
-function syncLabel(){if(!SYNC_OK())return'';if(!hasBox())return'Not syncing (no token)';if(!ghTok())return'🔒 Locked · unlock to sync'+(LSg('td.dirty',0)?' (unsaved edits waiting)':'');
-  return SYNC.st==='syncing'?'⟳ saving to repo…':SYNC.st==='error'?'⚠ repo sync failed: '+SYNC.msg:SYNC.st==='saved'?'✓ saved to repo':LSg('td.dirty',0)?'● unsaved · auto-saves soon':'✓ in sync with repo'}
-function setSync(st,m){SYNC.st=st;SYNC.msg=m||'';const e=document.querySelector('#syncst');if(e)e.textContent=syncLabel()}
-async function syncPush(retry){if(!SYNC_OK()||!ghTok())return;if(SYNC.busy){SYNC.again=true;return}SYNC.busy=true;clearTimeout(SYNC.timer);setSync('syncing');let conflict=false,changed=false;const C=SYNC.cache;
-  try{const rt=await ghFile('tasks.json'),lt0=LSg('td.tasks',[]),mt=purgeMerged(mergeTasks(rt.data,lt0));C['tasks.json']={sha:rt.sha,data:rt.data};
-    if(JSON.stringify(mt)!==JSON.stringify(lt0)){LSs('td.tasks',mt);changed=true}
-    if(JSON.stringify(mt)!==JSON.stringify(rt.data)){const r=await ghPut('tasks.json',mt,rt.sha,'Update tasks from dashboard');if(r.r==='conflict')conflict=true;else C['tasks.json']={sha:r.sha,data:mt}}
-    if(!conflict){const rn=await ghFile('shared-notes.json'),lt=LSg('td.notes',{}),ls=LSg('td.nts',{}),mn=mergeNotes(rn.data,lt,ls),nt={},ns={};C['shared-notes.json']={sha:rn.sha,data:rn.data};
-      Object.keys(mn).forEach(k=>{ns[k]=mn[k].ts;if(mn[k].t)nt[k]=mn[k].t});if(JSON.stringify(nt)!==JSON.stringify(lt))changed=true;LSs('td.notes',nt);LSs('td.nts',ns);
-      if(JSON.stringify(mn)!==JSON.stringify(rn.data)){const r=await ghPut('shared-notes.json',mn,rn.sha,'Update notes from dashboard');if(r.r==='conflict')conflict=true;else C['shared-notes.json']={sha:r.sha,data:mn}}}
-    if(!conflict){const rh=await ghFile('shared-history.json'),lh=LSg('td.hist',[]),mh=mergeHist(rh.data,lh);C['shared-history.json']={sha:rh.sha,data:rh.data};if(JSON.stringify(mh)!==JSON.stringify(lh)){LSs('td.hist',mh);changed=true}
-      if(JSON.stringify(mh)!==JSON.stringify(rh.data)){const r=await ghPut('shared-history.json',mh,rh.sha,'Update history from dashboard');if(r.r==='conflict')conflict=true;else C['shared-history.json']={sha:r.sha,data:mh}}}
-    if(!conflict){const rd=await ghFile('shared-default.json'),ld=LSg('td.default',null),md=mergeDefault(rd.data,ld);C['shared-default.json']={sha:rd.sha,data:rd.data};
-      if(md&&JSON.stringify(md)!==JSON.stringify(ld)){LSs('td.default',md);changed=true}
-      if(md&&JSON.stringify(md)!==JSON.stringify(rd.data||{})){const r=await ghPut('shared-default.json',md,rd.sha,'Update default list from dashboard');if(r.r==='conflict')conflict=true;else C['shared-default.json']={sha:r.sha,data:md}}}
-    if(!conflict){LSs('td.dirty',0);setSync('saved')}}
-  catch(e){setSync('error',e.message)}
-  SYNC.busy=false;if(changed){load.h=undefined;load()}
-  if(conflict&&!retry)return syncPush(true);if(conflict){setSync('error','repo changed while saving, retrying');schedPush()}
-  if(SYNC.again){SYNC.again=false;schedPush()}}
-function schedPush(){if(!SYNC_OK()||!ghTok())return;clearTimeout(SYNC.timer);if(!SYNC.busy)SYNC.st='idle';SYNC.timer=setTimeout(()=>syncPush(),syncDelay())}
-/* closing/hiding the tab: one quick write per changed file using the last known versions (no merge round-trips, which a closing tab cannot finish). If the repo moved on, GitHub refuses it, nothing is overwritten and the edits merge next time. */
-function flushNow(){if(!SYNC_OK()||!ghTok()||!LSg('td.dirty',0)||SYNC.busy)return;const C=SYNC.cache;if(!C['tasks.json']){syncPush();return}
-  const nt=LSg('td.notes',{}),ns=LSg('td.nts',{}),notes={};new Set([...Object.keys(nt),...Object.keys(ns)]).forEach(k=>notes[k]={t:nt[k]||'',ts:ns[k]||''});
-  const want=[['tasks.json',LSg('td.tasks',[]),'Update tasks from dashboard'],['shared-notes.json',notes,'Update notes from dashboard'],['shared-history.json',LSg('td.hist',[]),'Update history from dashboard'],['shared-default.json',LSg('td.default',null)||(C['shared-default.json']||{}).data||{},'Update default list from dashboard']];
-  let skipped=false;const jobs=want.filter(([p,o])=>{if(!C[p])return false;if(JSON.stringify(o)===JSON.stringify(C[p].data))return false;if(JSON.stringify(o).length>45000){skipped=true;return false}return true});
-  if(!jobs.length&&!skipped){LSs('td.dirty',0);return}
-  SYNC.busy=true;Promise.all(jobs.map(async([p,o,m])=>{try{const r=await ghPut(p,o,C[p].sha,m);if(r.r==='ok'){C[p]={sha:r.sha,data:o};return true}}catch(e){}return false}))
-    .then(a=>{SYNC.busy=false;if(a.every(Boolean)&&!skipped){LSs('td.dirty',0);setSync('saved')}else setSync('idle')}).catch(()=>{SYNC.busy=false})}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});addEventListener('pagehide',flushNow);
-async function saveToken(){const v=(($('#tokin')||{}).value||'').trim(),p=($('#passin')||{}).value||'',p2=($('#passin2')||{}).value||'';
-  if(!v){toast('Paste a token first');return}if(p.length<8){toast('Choose a passphrase of at least 8 characters');return}if(p!==p2){toast('The two passphrases do not match');return}
-  SYNC.tok=v;try{await ghGet()}catch(e){SYNC.tok='';toast('Token rejected ('+e.message+'). It needs Contents: read and write on this repo.');return}
-  LSs('td.tokenc',await encToken(v,p));localStorage.removeItem('td.token');setSync('idle');toast('Token saved encrypted. Unlock it with your passphrase on each visit.');
-  if(LSg('td.dirty',0))syncPush();load.h=undefined;load()}
-async function unlockToken(){const p=($('#unlockin')||{}).value||'';if(!p)return;let tok;try{tok=await decToken(LSg('td.tokenc',null),p)}catch(e){toast('Wrong passphrase');return}
-  SYNC.tok=tok;setSync('idle');if(LSg('td.dirty',0))await syncPush();else{await pullShared();load.h=undefined}await load();toast('Unlocked')}
-function lockToken(){SYNC.tok='';SYNC.cache={};clearTimeout(SYNC.timer);setSync('idle');load.h=undefined;load();toast('Locked')}
-function forgetToken(){if(!confirm('Forget the saved token on this browser? You can add it again any time.'))return;SYNC.tok='';SYNC.cache={};localStorage.removeItem('td.tokenc');localStorage.removeItem('td.token');setSync('idle');load.h=undefined;load();toast('Token removed')}
-const syncCard=()=>{if(!SYNC_OK())return'';const st=!hasBox()?'none':ghTok()?'open':'locked',rp=SYNC.repo().o+'/'+SYNC.repo().r;
-  const body=st==='none'?`<div class="fld"><input class="s" id="tokin" type="password" autocomplete="off" placeholder="GitHub token (github_pat_…)"><input class="s" id="passin" type="password" autocomplete="new-password" placeholder="Choose a passphrase (8+ characters)"><input class="s" id="passin2" type="password" autocomplete="new-password" placeholder="Repeat the passphrase"></div><div class="brow"><button class="btn pri" data-tokset>🔒 Save token encrypted</button><a class="btn" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token ↗</a></div>`
-   :st==='locked'?`<div class="fld"><input class="s" id="unlockin" type="password" autocomplete="current-password" placeholder="Passphrase" onkeydown="if(event.key==='Enter')unlockToken()"></div><div class="brow"><button class="btn pri" data-unlock>🔓 Unlock</button><button class="btn" data-tokclear>Forget token</button></div>`
-   :`<div class="brow"><button class="btn pri" data-syncnow>⟳ Sync now</button><button class="btn" data-lock>🔒 Lock</button><button class="btn" data-tokclear>Forget token</button></div>`;
-  return `<div class="card" style="margin-top:16px"><h3>Sync to repo <span id="syncst" class="meta" style="text-transform:none;letter-spacing:0">${esc(syncLabel())}</span></h3><p class="meta" style="margin:0 0 12px">Your tasks, notes and activity are saved to <b>${esc(rp)}</b> (<b>tasks.json</b>, <b>shared-notes.json</b>, <b>shared-history.json</b>) about 30 seconds after your last change, and straight away when you hide or close the tab. Edits from two devices are merged, and the newest change to each task wins. A static page can only write to GitHub with a credential, so paste a fine-grained token (this repository only, <b>Contents: Read and write</b>). It is stored <b>encrypted with your passphrase</b>, never in plain text. You unlock it with the passphrase on each visit, and it lives only in memory until you close the tab.</p>${body}</div>`};
+window.fetch=(u,o)=>{if(STATIC&&typeof u==='string'&&u.includes('/api/')){const pr=fakeApi(u,o);if(o&&o.method==='POST'&&/\/api\/(status|progress|add|urgency|batch|restore|notes|delete|undelete|purge|default)/.test(u))pr.then(()=>{SYNCS.pending=true;setSyncSt(SYNCS.st);schedSync()});return pr}return realFetch(u,o)};
 
+/* ---------- personal text (project descriptions, plans, urgency rules) comes from the database, or from config.local.json on the tray; it is not in this page ---------- */
+function applyConfig(c){c=c||{};Object.keys(DESC).forEach(k=>delete DESC[k]);Object.assign(DESC,c.desc||{});Object.keys(PLAN).forEach(k=>delete PLAN[k]);Object.assign(PLAN,c.plan||{});
+  PRULES.length=0;(c.projectRules||[]).forEach(r=>{try{PRULES.push({re:new RegExp(r.re,r.flags||''),name:r.name})}catch(e){}});
+  AUTO_TXT.length=0;(c.urgRules||[]).forEach(r=>{try{AUTO_TXT.push([new RegExp(r.re,r.flags||''),r.v,r.why])}catch(e){}});
+  Object.keys(AUTO_STAGE).forEach(k=>delete AUTO_STAGE[k]);Object.assign(AUTO_STAGE,c.urgStage||{})}
+
+/* ---------- the encrypted vault ---------- */
+const TE=new TextEncoder(),TD=new TextDecoder(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const tob=u=>{const a=new Uint8Array(u);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)},fromb=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+const VAULT={key:null,timer:null,busy:false};
+async function vKey(email,pw,salt){const km=await crypto.subtle.importKey('raw',TE.encode(email.toLowerCase()+'\n'+pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+function vaultTrim(){const bk=LSg('td.bk',[]);if(bk.length>8)LSs('td.bk',bk.slice(-8));const h=LSg('td.hist',[]);if(h.length>600)LSs('td.hist',h.slice(-600))}
+async function vaultSave(){if(!VAULT.key||!VAULT_ON)return;while(VAULT.busy)await sleep(25);if(!VAULT.key||!VAULT_ON)return;VAULT.busy=true;
+  try{const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},VAULT.key,TE.encode(JSON.stringify(MEM)));
+    try{localStorage.setItem('td.vault',JSON.stringify({v:1,iv:tob(iv),ct:tob(ct)}))}catch(q){vaultTrim()}}
+  catch(e){}VAULT.busy=false}
+function vaultDirty(){clearTimeout(VAULT.timer);VAULT.timer=setTimeout(vaultSave,500)}
+async function vaultOpen(key){VAULT.key=key;for(const k of Object.keys(MEM))delete MEM[k];let ok=true;const raw=localStorage.getItem('td.vault');
+  if(raw){try{const b=JSON.parse(raw),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromb(b.iv)},key,fromb(b.ct));Object.assign(MEM,JSON.parse(TD.decode(pt)))}catch(e){ok=false}}
+  VAULT_ON=true;return ok}
+function wipeAll(){VAULT_ON=false;VAULT.key=null;clearTimeout(VAULT.timer);for(const k of Object.keys(MEM))delete MEM[k];SB.tok='';SB.ref='';SB.user=null;SB.cred=null;SYNCS.busy=false;SYNCS.pending=false;SYNCS.st='idle';SYNCS.msg=''}
+function legacyCleanup(){['td.tasks','td.hist','td.notes','td.nts','td.bk','td.default','td.dirty','td.token','td.tokenc','td.syncrepo','td.ghapi'].forEach(k=>localStorage.removeItem(k))}
+
+/* ---------- Supabase: sign-in and REST (plain fetch, no library) ---------- */
+const SB={tok:'',ref:'',exp:0,user:null,email:'',cred:null};
+async function sbAuth(body,grant){const r=await realFetch(`${SB_URL}/auth/v1/token?grant_type=${grant}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error_description||j.msg||j.message||('HTTP '+r.status));e.status=r.status;throw e}
+  SB.tok=j.access_token;SB.ref=j.refresh_token;SB.exp=Date.now()+(j.expires_in||3600)*1000;SB.user=j.user&&j.user.id;return j}
+const sbLogin=(email,password)=>sbAuth({email,password},'password'),sbRefresh=()=>sbAuth({refresh_token:SB.ref},'refresh_token');
+async function sbReq(path,opt){opt=opt||{};
+  if(SB.tok&&SB.ref&&Date.now()>SB.exp-60000){try{await sbRefresh()}catch(e){if(e.status>=400&&e.status<500)throw Object.assign(e,{authLost:true})}}
+  const h={apikey:SB_KEY,Authorization:'Bearer '+SB.tok,...(opt.headers||{})};if(opt.body&&!h['Content-Type'])h['Content-Type']='application/json';
+  const r=await realFetch(SB_URL+'/rest/v1/'+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined,keepalive:!!opt.keepalive,cache:'no-store'});
+  if(r.status===401){if(!opt._retry&&SB.ref){try{await sbRefresh()}catch(e){throw Object.assign(new Error('Session expired'),{authLost:true})}return sbReq(path,{...opt,_retry:1})}throw Object.assign(new Error('Session expired'),{authLost:true})}
+  if(!r.ok){const t=await r.text().catch(()=>'');const e=new Error('HTTP '+r.status+(t?': '+t.slice(0,160):''));e.status=r.status;throw e}
+  const txt=await r.text();return txt?JSON.parse(txt):null}
+
+/* ---------- row <-> task helpers ---------- */
+const ilist=a=>encodeURIComponent('('+a.map(v=>typeof v==='number'?v:'"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"').join(',')+')');
+const isoLocal=iso=>{const d=new Date(iso);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};
+const sec=t=>t?new Date(Math.floor(new Date(t).getTime()/1000)*1000).toISOString():null;
+const toRow=x=>({id:x.id,grp:x.group,title:x.text,status:x.status,progress:x.progress==null?null:Math.round(x.progress),urgency:x.urgency==null?null:+x.urgency,deleted:!!x.deleted,dts:x.deleted&&x.dts?sec(x.dts):null});
+const srvRow=r=>({id:r.id,grp:r.grp,title:r.title,status:r.status,progress:r.progress==null?null:r.progress,urgency:r.urgency==null?null:+r.urgency,deleted:!!r.deleted,dts:r.deleted&&r.dts?sec(r.dts):null});
+const fromSrv=r=>{const x={id:r.id,group:r.grp,text:r.title,status:r.status,ts:isoLocal(r.ts)};if(r.progress!=null)x.progress=r.progress;if(r.urgency!=null)x.urgency=+r.urgency;if(r.deleted){x.deleted=true;x.dts=isoLocal(r.dts||r.ts)}return x};
+const rowEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
+/* ---------- sync engine: push what changed here, then pull what changed elsewhere ----------
+   Every row is compared with the version the server last told us about (its timestamp). A row changed somewhere else since then is
+   not overwritten: your edit to it is rolled back to the server's version. All other changed rows go up in ONE request. */
+const SYNCS={st:'idle',msg:'',timer:null,busy:false,again:false,cur:null,pending:false,last:0};
+const syncDelay=()=>+LSg('td.syncdelay',1500);
+function syncLabel(){if(SYNCS.st==='syncing')return'⟳ syncing…';if(SYNCS.st==='offline')return'⚠ offline · saved on this device'+(SYNCS.pending?', will sync':'');if(SYNCS.st==='error')return'⚠ '+SYNCS.msg;return SYNCS.pending?'● saving…':'✓ synced'}
+function setSyncSt(st,m){SYNCS.st=st;SYNCS.msg=m||'';const e=document.querySelector('#syncst');if(e)e.textContent=syncLabel()}
+function schedSync(ms){if(!STATIC||!VAULT_ON)return;clearTimeout(SYNCS.timer);SYNCS.timer=setTimeout(()=>syncOnce(),ms==null?syncDelay():ms)}
+async function pullRows(ids){const out=[];for(let i=0;i<ids.length;i+=150)out.push(...await sbReq('tasks?select=*&id=in.'+ilist(ids.slice(i,i+150))));return out}
+function applyRows(rows,gone){const loc=LSg('td.tasks',[]),base=LSg('td.base',{}),by={};loc.forEach(x=>by[x.id]=x);
+  rows.forEach(r=>{by[r.id]=fromSrv(r);base[r.id]={sts:r.ts,r:srvRow(r)}});gone.forEach(id=>{delete by[id];delete base[id]});
+  LSs('td.tasks',Object.values(by).sort((a,b)=>a.id-b.id));LSs('td.base',base)}
+async function pushTasks(){const loc=LSg('td.tasks',[]),base=LSg('td.base',{}),ups=[],dels=[],purged=new Set(),seen=new Set(),conflict=new Set(),already=new Set();
+  loc.forEach(x=>{seen.add(String(x.id));const b=base[x.id];if(x.purged){purged.add(x.id);if(b)dels.push(x.id);return}const row=toRow(x);if(!b)ups.push({row,isNew:true});else if(!rowEq(row,b.r))ups.push({row,sts:b.sts})});
+  Object.keys(base).forEach(id=>{if(!seen.has(id))dels.push(+id)});
+  if(!ups.length&&!dels.length&&!purged.size)return false;
+  if(dels.length&&!loc.length&&Object.keys(base).length){const b0=LSg('td.base',{});Object.keys(b0).forEach(k=>delete b0[k]);LSs('td.base',b0);return true}   // an empty local list is a damaged cache, never a reason to delete everything
+  const chk=[...ups.filter(u=>!u.isNew).map(u=>u.row.id),...dels];
+  if(chk.length){const cur=await sbReq('tasks?select=id,ts&id=in.'+ilist(chk)),m={};cur.forEach(r=>m[r.id]=r.ts);
+    ups.forEach(u=>{if(!u.isNew&&m[u.row.id]!==u.sts)conflict.add(u.row.id)});
+    dels.forEach(id=>{if(m[id]===undefined)already.add(id);else if(base[id]&&m[id]!==base[id].sts)conflict.add(id)})}
+  const write=ups.filter(u=>!conflict.has(u.row.id)).map(u=>u.row),del=dels.filter(id=>!conflict.has(id)&&!already.has(id));
+  try{
+    if(write.length){const out=await sbReq('tasks?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:write});const b2=LSg('td.base',{});out.forEach(r=>{b2[r.id]={sts:r.ts,r:srvRow(r)}});LSs('td.base',b2)}
+    if(del.length)await sbReq('tasks?id=in.'+ilist(del),{method:'DELETE'});
+  }catch(e){if(e.status>=400&&e.status<500&&e.status!==401&&e.status!==429){write.forEach(r=>conflict.add(r.id));del.forEach(id=>conflict.add(id))}else throw e}
+  const b3=LSg('td.base',{});[...del,...already].forEach(id=>{if(!conflict.has(id))delete b3[id]});LSs('td.base',b3);
+  if(purged.size||del.length||already.size)LSs('td.tasks',LSg('td.tasks',[]).filter(x=>!(x.purged&&!conflict.has(x.id))));
+  if(conflict.size){const ids=[...conflict],rows=await pullRows(ids),have=new Set(rows.map(r=>r.id));applyRows(rows,ids.filter(id=>!have.has(id)));toast(`${ids.length} of your edits were rolled back: that data changed somewhere else, or the database refused it.`)}
+  return true}
+async function pullTasks(){const srv=await sbReq('tasks?select=id,ts&order=id.asc&limit=1000'),base=LSg('td.base',{}),by={};LSg('td.tasks',[]).forEach(x=>by[x.id]=x);
+  const sm={},need=[],gone=[];srv.forEach(r=>{sm[r.id]=1;const b=base[r.id],l=by[r.id];if(!b){if(!l)need.push(r.id);return}if(b.sts===r.ts)return;if(!(l&&!rowEq(toRow(l),b.r)))need.push(r.id)});
+  if(srv.length<1000)Object.keys(base).forEach(id=>{if(!sm[id]){const l=by[id];if(!(l&&!rowEq(toRow(l),base[id].r)))gone.push(+id)}});
+  if(!need.length&&!gone.length)return false;applyRows(need.length?await pullRows(need):[],gone);return true}
+async function syncNotes(){let changed=false;const n=LSg('td.notes',{}),nb=LSg('td.nbase',{}),up=[],del=[];
+  Object.keys(n).forEach(k=>{if(!nb[k]||nb[k].body!==n[k])up.push({key:k,body:n[k]})});Object.keys(nb).forEach(k=>{if(n[k]===undefined)del.push(k)});
+  for(let i=0;i<up.length;i+=100){const out=await sbReq('notes?on_conflict=user_id,key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:up.slice(i,i+100)});out.forEach(r=>nb[r.key]={sts:r.ts,body:r.body})}
+  if(del.length){await sbReq('notes?key=in.'+ilist(del),{method:'DELETE'});del.forEach(k=>delete nb[k])}
+  const srv=await sbReq('notes?select=key,ts&limit=1000'),sm={};srv.forEach(r=>sm[r.key]=r.ts);
+  const need=srv.filter(r=>{const b=nb[r.key];return(!b||b.sts!==r.ts)&&(!(r.key in n)||(b&&b.body===n[r.key]))}).map(r=>r.key),gone=Object.keys(nb).filter(k=>sm[k]===undefined&&n[k]===nb[k].body);
+  const fresh=need.length?await sbReq('notes?select=key,body,ts&key=in.'+ilist(need)):[];
+  const n2=LSg('td.notes',{}),t2=LSg('td.nts',{});fresh.forEach(r=>{n2[r.key]=r.body;nb[r.key]={sts:r.ts,body:r.body};t2[r.key]=isoLocal(r.ts);changed=true});gone.forEach(k=>{delete n2[k];delete nb[k];changed=true});
+  LSs('td.nbase',nb);if(changed){LSs('td.notes',n2);LSs('td.nts',t2)}return changed}
+async function syncHistory(){let changed=false;const h=LSg('td.hist',[]),hb=LSg('td.hbase',{}),up=[];
+  h.forEach(e=>{if(!e.uid)return;const s=JSON.stringify(e);if(hb[e.uid]!==s)up.push({uid:e.uid,t:new Date(e.t).toISOString(),data:e,s})});
+  for(let i=0;i<up.length;i+=200){await sbReq('history?on_conflict=user_id,uid',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:up.slice(i,i+200).map(({uid,t,data})=>({uid,t,data}))})}
+  up.forEach(u=>hb[u.uid]=u.s);
+  const meta=LSg('td.meta',{}),since=meta.hcur?new Date(new Date(meta.hcur)-6e5).toISOString():null;
+  const rows=await sbReq('history?select=uid,t,data&order=t.asc&limit=1000'+(since?'&t=gt.'+encodeURIComponent(since):''));
+  const h2=LSg('td.hist',[]),have=new Set(h2.map(e=>e.uid));let cur=meta.hcur||'';
+  rows.forEach(r=>{if(r.t>cur)cur=r.t;if(!have.has(r.uid)&&r.data){h2.push(r.data);hb[r.uid]=JSON.stringify(r.data);changed=true}});
+  if(changed){h2.sort((a,b)=>(a.t||'').localeCompare(b.t||''));LSs('td.hist',h2.slice(-2000))}
+  LSs('td.hbase',hb);const m2=LSg('td.meta',{});m2.hcur=cur;LSs('td.meta',m2);return changed}
+async function syncState(){let changed=false;const meta=LSg('td.meta',{}),df=LSg('td.default',null),dfs=JSON.stringify(df||{});
+  if(meta.dfs!==undefined&&dfs!==meta.dfs&&df){const out=await sbReq('app_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{default_list:df,updated:new Date().toISOString()}});
+    const m2=LSg('td.meta',{});m2.dfs=dfs;m2.su=out&&out[0]&&out[0].updated;LSs('td.meta',m2);return false}
+  const cur=await sbReq('app_state?select=updated&limit=1'),su=cur&&cur[0]&&cur[0].updated;
+  if(meta.dfs===undefined||(su&&su!==meta.su)){const r=await sbReq('app_state?select=default_list,config,updated&limit=1'),m2=LSg('td.meta',{});
+    if(r&&r[0]){if(r[0].default_list){LSs('td.default',r[0].default_list);m2.dfs=JSON.stringify(r[0].default_list)}else if(m2.dfs===undefined)m2.dfs='{}';if(r[0].config){LSs('td.cfg',r[0].config);applyConfig(r[0].config)}m2.su=r[0].updated;changed=true}else if(m2.dfs===undefined)m2.dfs='{}';
+    LSs('td.meta',m2)}
+  return changed}
+function syncOnce(){if(!STATIC||!VAULT_ON)return Promise.resolve();if(SYNCS.busy){SYNCS.again=true;return SYNCS.cur}
+  SYNCS.busy=true;clearTimeout(SYNCS.timer);
+  SYNCS.cur=(async()=>{setSyncSt('syncing');let changed=false;
+    try{if(!SB.tok){if(SB.cred){await sbLogin(SB.cred.email,SB.cred.pw);SB.cred=null}else throw Object.assign(new Error('not signed in'),{offline:true})}
+      const was=SYNCS.pending;SYNCS.pending=false;
+      try{const a=await pushTasks(),b=await syncNotes(),c=await syncHistory(),d=await syncState(),e=await pullTasks();changed=!!(a||b||c||d||e)}catch(err){SYNCS.pending=SYNCS.pending||was;throw err}
+      SYNCS.last=Date.now();setSyncSt('saved')}
+    catch(e){if(e.authLost){SYNCS.busy=false;lockNow('Your session expired. Sign in again.');return}
+      if(!e.status||e.offline)setSyncSt('offline');else setSyncSt('error',e.message);if(SYNCS.pending||e.offline||!e.status)schedSync(15000)}
+    SYNCS.busy=false;if(changed){load.h=undefined;try{await load()}catch(e){}}
+    if(SYNCS.again){SYNCS.again=false;schedSync(300)}})();return SYNCS.cur}
+/* hiding or closing the tab: one quick guarded request per changed row (no round trips a closing tab could not finish) */
+const qk=(p,o,then)=>sbReq(p,{...o,keepalive:true,headers:{Prefer:'return=representation',...(o.headers||{})}}).then(then||(()=>{})).catch(()=>{});
+function flushNow(){if(!STATIC||!VAULT_ON)return;vaultSave();if(!SB.tok||!SYNCS.pending||SYNCS.busy)return;
+  const loc=LSg('td.tasks',[]),base=LSg('td.base',{}),keep=out=>{if(out&&out[0]){const b2=LSg('td.base',{});b2[out[0].id]={sts:out[0].ts,r:srvRow(out[0])};LSs('td.base',b2)}};
+  loc.forEach(x=>{if(x.purged)return;const b=base[x.id],row=toRow(x);
+    if(!b)qk('tasks?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:[row]},keep);
+    else if(!rowEq(row,b.r))qk('tasks?id=eq.'+x.id+'&ts=eq.'+encodeURIComponent(b.sts),{method:'PATCH',body:{grp:row.grp,title:row.title,status:row.status,progress:row.progress,urgency:row.urgency,deleted:row.deleted,dts:row.dts}},keep)});
+  const n=LSg('td.notes',{}),nb=LSg('td.nbase',{});Object.keys(n).forEach(k=>{if(!nb[k]||nb[k].body!==n[k])qk('notes?on_conflict=user_id,key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:[{key:k,body:n[k]}]})});
+  const h=LSg('td.hist',[]),hb=LSg('td.hbase',{}),nh=h.filter(e=>e.uid&&hb[e.uid]!==JSON.stringify(e)).slice(-40);
+  if(nh.length)qk('history?on_conflict=user_id,uid',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:nh.map(e=>({uid:e.uid,t:new Date(e.t).toISOString(),data:e}))})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow();else if(STATIC&&VAULT_ON)syncOnce()});
+addEventListener('pagehide',flushNow);addEventListener('online',()=>{if(STATIC&&VAULT_ON)syncOnce()});
+setInterval(()=>{if(STATIC&&VAULT_ON&&(!document.hidden||Date.now()-SYNCS.last>6e4))syncOnce()},10000);
+
+/* ---------- sign-in gate, lock and sign-out ---------- */
+const $g=s=>document.querySelector(s);let SIGNED=null,idleT=null,locking=false;const IDLE_MS=15*60*1000;
+function setGate(m,bad){const e=$g('#gmsg');if(e){e.textContent=m;e.className='meta'+(bad?' bad':'')}}
+function showGate(m){$g('#gate').hidden=false;$g('.wrap').style.display='none';setGate(m||'Sign in to open your tasks.');const b=$g('#gbtn');if(b)b.disabled=false;try{$g('#gemail').focus()}catch(e){}}
+function hideGate(){$g('#gate').hidden=true;$g('.wrap').style.display='';$g('#gpass').value=''}
+function clearUi(){T=[];TR=[];H=[];N={};B=[];D={};load.h=undefined;const v=$g('#view');if(v)v.innerHTML='';const t=$g('#toast');if(t)t.innerHTML=''}
+function bump(){if(!STATIC||!VAULT_ON)return;clearTimeout(idleT);idleT=setTimeout(()=>lockNow('Locked after 15 minutes without activity.'),IDLE_MS)}
+['pointerdown','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,bump,{passive:true,capture:true}));
+async function lockNow(msg){if(!STATIC||!VAULT_ON||locking)return;locking=true;clearTimeout(idleT);clearTimeout(SYNCS.timer);
+  try{if(SB.tok&&SYNCS.pending)await Promise.race([syncOnce(),sleep(3000)]);await vaultSave()}catch(e){}
+  wipeAll();clearUi();showGate(msg||'Locked.');locking=false}
+async function signOut(){if(!confirm('Sign out and erase this device\'s saved copy? Your data stays safe in the database.'))return;
+  try{if(SB.tok&&SYNCS.pending)await Promise.race([syncOnce(),sleep(3000)]);if(SB.tok)await realFetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB.tok}}).catch(()=>{})}catch(e){}
+  localStorage.removeItem('td.vault');localStorage.removeItem('td.vsalt');wipeAll();clearUi();showGate('Signed out. The saved copy on this device was erased.')}
+async function doSignIn(email,pw){const btn=$g('#gbtn');btn.disabled=true;setGate('Signing in…');let offline=false;
+  try{await sbLogin(email,pw)}catch(e){if(e.status){setGate(e.status<500&&e.status!==429?'Wrong email or password.':'Sign-in is unavailable right now ('+e.message+').',true);btn.disabled=false;return}offline=true}
+  try{let salt=localStorage.getItem('td.vsalt');if(!salt){salt=tob(crypto.getRandomValues(new Uint8Array(16)));localStorage.setItem('td.vsalt',salt)}
+    const ok=await vaultOpen(await vKey(email,pw,fromb(salt)));
+    if(offline&&(!ok||!localStorage.getItem('td.vault'))){wipeAll();setGate('Can\'t reach the database, and this device has no saved copy that this password opens.',true);return}
+    const meta=LSg('td.meta',{});if(!offline&&SB.user&&meta.uid&&meta.uid!==SB.user)for(const k of Object.keys(MEM))delete MEM[k];
+    if(!offline){const m2=LSg('td.meta',{});m2.uid=SB.user;LSs('td.meta',m2)}else SB.cred={email,pw};
+    SB.email=email;applyConfig(LSg('td.cfg',{}));
+    const empty=LSg('td.base',null)===null;
+    if(!offline&&empty){setGate('Downloading your data…');await syncOnce();if(LSg('td.base',null)===null){const why=SYNCS.msg||'please try again';wipeAll();setGate('Could not download your data ('+why+').',true);return}}
+    if(!ok&&!empty&&localStorage.getItem('td.vault'))setTimeout(()=>toast('The saved copy on this device could not be opened, so it was re-downloaded.'),600);
+    hideGate();bump();if(SIGNED){SIGNED();SIGNED=null}else{load.h=undefined;await load()}
+    if(!empty||offline)syncOnce();
+  }catch(e){wipeAll();setGate('Something went wrong: '+e.message,true)}finally{btn.disabled=false}}
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='gform'){e.preventDefault();const em=$g('#gemail').value.trim(),pw=$g('#gpass').value;if(em&&pw)doSignIn(em,pw)}});
+async function initStorage(){
+  try{const r=await realFetch('api/tasks',{cache:'no-store'});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){STATIC=false;try{applyConfig(await(await realFetch('api/config',{cache:'no-store'})).json())}catch(e){}return}}catch(e){}
+  STATIC=true;legacyCleanup();showGate();await new Promise(res=>{SIGNED=res})}
+
+/* ---------- cards on the Activity tab ---------- */
+const syncCard=()=>!STATIC?'':`<div class="card" style="margin-top:16px"><h3>Sync <span id="syncst" class="meta" style="text-transform:none;letter-spacing:0">${esc(syncLabel())}</span></h3><p class="meta" style="margin:0 0 12px">Your tasks, notes, activity and default list are saved in your database and refreshed about every 10 seconds, so every device stays current. This browser keeps an <b>encrypted</b> copy for speed and offline use. The key is made from your sign-in password and is never stored, so nothing is readable here while you are signed out. It locks itself after 15 minutes without activity. Each edit is checked against what the database last told us; if that data changed somewhere else, your edit is rolled back instead of overwriting it.</p><div class="brow"><button class="btn pri" data-syncnow>⟳ Sync now</button><button class="btn" data-lock>🔒 Lock now</button><button class="btn" data-tokclear>Sign out &amp; erase this device</button></div></div>`;
 const dl=(name,obj)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=name;a.click()};
 function dataAct(k){if(k==='export')dl('task-dashboard-data.json',{tasks:LSg('td.tasks',[]),history:LSg('td.hist',[]),notes:LSg('td.notes',{})});
   else if(k==='tasks')dl('tasks.json',LSg('td.tasks',[]));
-  else if(k==='reset'){if(!confirm('Discard the edits saved in this browser and reload the shared tasks.json?'))return;Object.keys(localStorage).filter(x=>x.startsWith('td.')&&x!=='td.token'&&x!=='td.tokenc'&&x!=='td.syncrepo'&&x!=='td.ghapi'&&x!=='td.syncdelay').forEach(x=>localStorage.removeItem(x));initStorage().then(()=>{load.h=undefined;load();toast('Reset to shared tasks.json')})}}
-async function dataImport(f){if(!f)return;try{const j=JSON.parse(await f.text());if(Array.isArray(j)){sBackup(true);LSs('td.tasks',j.map(x=>({...x,ts:x.ts||lnow()})))}else if(j&&Array.isArray(j.tasks)){sBackup(true);LSs('td.tasks',j.tasks.map(x=>({...x,ts:x.ts||lnow()})));if(j.history)LSs('td.hist',j.history);if(j.notes)LSs('td.notes',j.notes)}else throw 0;LSs('td.dirty',1);schedPush();load.h=undefined;load();toast('Imported')}catch(e){toast('That file is not a valid export')}}
-const dataCard=()=>`<div class="card" style="margin-top:16px"><h3>Your data · saved in this browser</h3><p class="meta" style="margin:0 0 12px">This page is static (GitHub Pages can't write files), so your edits are stored in this browser. To move them elsewhere or update the shared list: export, then replace <b>tasks.json</b> in the repo. The local server (tray app) writes tasks.json for you.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-dexport>⬇ Export everything (JSON)</button><button class="btn" data-dexport-tasks>⬇ Export tasks.json only</button><label class="btn">⬆ Import<input type="file" id="dimp" accept=".json" hidden></label><button class="btn" data-dreset>↺ Reset to shared tasks.json</button></div></div>`;
+  else if(k==='reset'){if(!confirm('Erase this device\'s copy and download everything from the database again? Edits that have not synced yet will be lost.'))return;['td.tasks','td.hist','td.notes','td.nts','td.base','td.nbase','td.hbase','td.meta','td.default'].forEach(x=>{delete MEM[x]});const m=LSg('td.meta',{});LSs('td.meta',{uid:SB.user});syncOnce().then(()=>{load.h=undefined;load();toast('Downloaded again from the database')})}}
+async function dataImport(f){if(!f)return;try{const j=JSON.parse(await f.text()),list=Array.isArray(j)?j:j&&Array.isArray(j.tasks)?j.tasks:null;if(!list)throw 0;
+  sBackup(true);const cur=LSg('td.tasks',[]),by={};cur.forEach(x=>by[x.id]=x);list.forEach(x=>{if(x&&x.id!=null&&x.text&&x.group&&x.status)by[x.id]={...x,ts:lnow()}});   // merges: tasks not in the file are kept
+  LSs('td.tasks',Object.values(by).sort((a,b)=>a.id-b.id));if(j&&!Array.isArray(j)){if(j.notes)LSs('td.notes',{...LSg('td.notes',{}),...j.notes})}
+  SYNCS.pending=true;schedSync();load.h=undefined;load();toast('Imported (existing tasks not in the file were kept)')}catch(e){toast('That file is not a valid export')}}
+const dataCard=()=>!STATIC?'':`<div class="card" style="margin-top:16px"><h3>Your data</h3><p class="meta" style="margin:0 0 12px">Your data lives in the database. These are extra copies you can keep yourself. Import adds or updates tasks from a file and never removes others.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-dexport>⬇ Export everything (JSON)</button><label class="btn">⬆ Import<input type="file" id="dimp" accept=".json" hidden></label><button class="btn" data-dreset>↺ Re-download from the database</button></div></div>`;
 function printReport(){const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print');return}w.document.write(`<!doctype html><title>Progress report</title><style>body{font:13px/1.5 Georgia,serif;margin:28px;color:#111}pre{white-space:pre-wrap;font:12px/1.45 Consolas,monospace}</style><pre>${esc($('#out').value)}</pre>`);w.document.close();w.focus();setTimeout(()=>w.print(),300)}
 
 /* ---------- data ---------- */
@@ -397,8 +493,8 @@ function noteField(key,ph,rows){return `<textarea class="s note" rows="${rows||2
 const URG_BANDS=[{max:20,label:'Eh, whatever',short:'Eh',col:'#6b7390',ic:'😌',val:10},{max:40,label:'Not important',short:'Low',col:'#60a5fa',ic:'🙂',val:30},{max:65,label:'Important',short:'Important',col:'#a78bfa',ic:'📌',val:55},{max:88,label:'Urgent',short:'Urgent',col:'#fb923c',ic:'⏰',val:78},{max:101,label:'Freaking out',short:'Critical',col:'#f87171',ic:'🔥',val:95}];
 const urgBand=v=>URG_BANDS.find(b=>v<b.max)||URG_BANDS[4];
 let SCALE=(()=>{try{return localStorage.getItem('urgScale')||'levels'}catch(e){return'levels'}})();
-const AUTO_TXT=[[/cancel driving test|book new date/i,92,'Time-critical: driving test booking (Monday)'],[/TLDR|Kubernetes intro/i,85,'Due end of day (EOD) in your list'],[/events before/i,82,'Deadline: before the 11th'],[/Decide design and theme/i,72,'You marked this major and important'],[/Map out look/i,62,'Follows the design decision'],[/Create portfolio site/i,58,'Deadline: March'],[/Read rest of project articles/i,60,'Feeds your dissertation project'],[/citation|referencing/i,45,'Needed for the write-up later'],[/^Continue project/i,55,'Ongoing project work'],[/cashflow/i,45,'No deadline given'],[/Fix todo list/i,40,'Small fix, no deadline'],[/Link k8s/i,35,'Big automation project, no deadline']];
-const AUTO_STAGE={'Gaps (research)':[35,'Background gap that informs later work'],'A. Data':[88,'Next step in your plan: get more data'],'B. Corruptions':[80,'Next in your plan: add corruptions'],'C. Denoiser':[58,'Needed before the full model'],'D. Organ localiser':[80,'Next in your plan: baseline localiser'],'E. Testing':[50,'Starts once corruptions + baseline exist'],'F. Write-up':[30,'Last stage']};
+const AUTO_TXT=[];
+const AUTO_STAGE={};
 function autoUrg(x){let v=50,why='Default priority';const r=AUTO_TXT.find(a=>a[0].test(x.text));
   if(r){v=r[1];why=r[2]}else if(AUTO_STAGE[x.group]){const i=T.filter(y=>y.group===x.group).indexOf(x);v=AUTO_STAGE[x.group][0]-Math.min(12,i*2);why=AUTO_STAGE[x.group][1];if(/^Optional/i.test(x.text)){v-=25;why='Optional item'}}
   if(x.status==='part'){v+=6;why+=' · already in progress'}return{v:Math.max(0,Math.min(100,v)),why}}
@@ -419,7 +515,7 @@ function taskRow(x){const nk='t:'+x.id,open=S.noteOpen[x.id];
 const newCard=()=>`<div class="card pcard" style="cursor:default"><h4>＋ Add a task</h4><p>Pick an existing project or stage, or type a new name to start a new project.</p><input class="s" id="ngrp" list="glist" placeholder="Project / stage name"><datalist id="glist">${gorder().map(g=>`<option value="${esc(g)}">`).join('')}</datalist><input class="s" id="ntxt" placeholder="Task…"><button class="btn pri" style="align-self:flex-start" data-newadd>Add task</button></div>`;
 function vProjects(){
   if(!S.proj||!projects().includes(S.proj))return `<div class="pcards">${projects().map(pn=>{const a=pTasks(pn),cs=chunksOf(pn);
-    return `<div class="card pcard" data-proj="${esc(pn)}"><div class="top">${ring(pct(a),pcol(pn),76,8)}<div><h4>${esc(pn)}</h4><p>${esc(DESC[pn]||'')}</p></div></div>${bar(a)}<div class="meta">${cnt(a,'done')} done · ${cnt(a,'part')} in progress · ${cnt(a,'todo')} to do${cs.length>1?` · ${cs.length} stages`:''}</div><button class="btn pri" style="align-self:flex-start">Open ${pn==='Dissertation'?'full page':'project'} →</button></div>`}).join('')}${newCard()}</div>`;
+    return `<div class="card pcard" data-proj="${esc(pn)}"><div class="top">${ring(pct(a),pcol(pn),76,8)}<div><h4>${esc(pn)}</h4><p>${esc(DESC[pn]||'')}</p></div></div>${bar(a)}<div class="meta">${cnt(a,'done')} done · ${cnt(a,'part')} in progress · ${cnt(a,'todo')} to do${cs.length>1?` · ${cs.length} stages`:''}</div><button class="btn pri" style="align-self:flex-start">Open ${cs.length>1?'full page':'project'} →</button></div>`}).join('')}${newCard()}</div>`;
   const pn=S.proj,a=pTasks(pn),cs=chunksOf(pn),multi=cs.length>1,c=pcol(pn);
   const curIdx=cs.findIndex(g=>pct(a.filter(x=>x.group===g))<100);
   const steps=multi?`<div class="card" style="margin-bottom:16px"><h3>Pipeline <span style="text-transform:none;letter-spacing:0">click a stage to jump to it</span></h3><div class="steps">${cs.map((g,i)=>{const ga=a.filter(x=>x.group===g),p=pct(ga);return `<div class="step ${p>=100?'fin':''} ${i===curIdx?'cur':''}" data-jump="${i}">${ring(p,p>=100?COL.done:gcol(g),56,6,13)}<div class="lb">${esc(g.replace(/^([A-F])\.\s*/,'$1 · '))}</div></div>`}).join('')}</div></div>`:'';
@@ -541,11 +637,9 @@ document.addEventListener('click',e=>{
   else if(g('dexport-tasks'))dataAct('tasks');
   else if(g('dexport'))dataAct('export');
   else if(g('dreset'))dataAct('reset');
-  else if(g('tokset'))saveToken();
-  else if(g('unlock'))unlockToken();
-  else if(g('lock'))lockToken();
-  else if(g('tokclear'))forgetToken();
-  else if(g('syncnow'))syncPush();
+  else if(g('lock'))lockNow();
+  else if(g('tokclear'))signOut();
+  else if(g('syncnow'))syncOnce();
   else if(g('exprint'))printReport();
   else if(el=g('revert'))revertTo(+el.dataset.revert);
   else if(el=g('older')){S.olderOpen=!S.olderOpen;$('#recentwrap').innerHTML=recentHtml()}
@@ -599,6 +693,6 @@ document.addEventListener('dragend',()=>$$('.drag,.over').forEach(x=>x.classList
 document.addEventListener('dragover',e=>{const c=e.target.closest('[data-drop]');if(c){e.preventDefault();$$('.col').forEach(x=>x.classList.toggle('over',x===c))}});
 document.addEventListener('drop',e=>{const c=e.target.closest('[data-drop]');if(c&&dragId!=null){e.preventDefault();setSt(dragId,c.dataset.drop);dragId=null}});
 setInterval(()=>{if(!document.hidden)load().catch(()=>{$('#ago').textContent='offline'})},3000);
-setInterval(()=>{if(last)$('#ago').textContent=`live · synced ${Math.max(0,Math.round((Date.now()-last)/1000))}s ago${STATIC?' · '+(SYNC_OK()&&hasBox()?syncLabel():'saved in this browser'):''}`},1000);
+setInterval(()=>{if(last)$('#ago').textContent=`live · synced ${Math.max(0,Math.round((Date.now()-last)/1000))}s ago${STATIC?' · '+syncLabel():''}`},1000);
 initStorage().then(()=>load());
 </script></body></html>

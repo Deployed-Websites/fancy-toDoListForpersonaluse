@@ -1,50 +1,61 @@
 # Personal task dashboard
 
-Local task dashboard with charts, projects, urgency, notes, undo/restore and PDF/Word/LLM export.
-Data is stored in plain JSON files next to the code, no database or hosted server needed.
+Task dashboard with charts, projects, urgency, notes, undo/restore and PDF/Word/LLM export.
+It runs in two separate places that never write to each other.
 
-## Run
+| | Local tray app | Deployed site (GitHub Pages) |
+|---|---|---|
+| Data lives in | JSON files next to the code (git-ignored) | a Supabase database, behind a login |
+| Needs | Python | nothing, just a browser |
+| Login | none (127.0.0.1 only) | email + password |
+| Export | PDF, Word, Markdown, JSON | Markdown, JSON, Print / Save as PDF |
+
+The repo is meant to hold code only. `tasks.json` and `shared-*.json` are leftovers from the earlier GitHub-sync design and are being removed, history included.
+
+## Local tray app
 ```
 pip install -r requirements.txt
-python tray.py        # tray icon: Open / Close dashboard, Start / Stop server
+python tray.py        # tray icon: Open / Close dashboard, Start / Stop server, Pull latest from GitHub
 ```
-or double-click `Start-Dashboard.bat`. Dashboard: http://127.0.0.1:8765
+or double-click `Start-Dashboard.bat`. Dashboard: http://127.0.0.1:8765. It never opens by itself.
+`autostart.vbs` can be copied into the Windows Startup folder to start it at login (after a 90 s delay).
 
-`autostart.vbs` can be copied into the Windows Startup folder to launch at login (server starts after a 90 s delay).
+Files it creates (all git-ignored): `tasks.local.json`, `history.json`, `notes.json`, `backups/`, `default.local.json`,
+`config.local.json`. `config.local.json` holds your private project descriptions, plans and urgency rules
+(`desc`, `plan`, `projectRules`, `urgRules`, `urgStage`); without it the dashboard still works, just without that text.
+On start (and from the tray menu) it runs `git pull --ff-only`, so the code stays current without touching your data.
 
-## Two places, kept separate
-| where | data | writes to |
-|---|---|---|
-| **Local** (tray app, `python tray.py`) | `tasks.local.json`, `history.json`, `notes.json`, `backups/` | only files on your machine (all git-ignored). Never touches the repo. |
-| **Deployed** (GitHub Pages) | `tasks.json` in this repo | commits to `tasks.json` through the GitHub API once you add a token |
+## Deployed site
+Open the page and sign in. Your tasks, notes, activity history, default list and settings come from the database.
 
-`tasks.local.json` is created from `tasks.json` the first time the local server starts.
+- **Speed and offline:** this browser keeps an **encrypted** copy (AES-GCM). The key is derived from your sign-in password
+  (PBKDF2, 250,000 rounds) and is never stored, so while you are signed out nothing in browser storage is readable.
+  The session token is held in memory only.
+- **Locking:** the page locks itself after 15 minutes without activity and wipes memory and the screen. Sign in again to continue.
+  **Activity -> Sync** has *Lock now* and *Sign out and erase this device*.
+- **Staying current:** it syncs about 1.5 s after an edit, refreshes about every 10 s, and on tab focus or reconnect.
+  Hiding or closing the tab sends the last edits straight away (best effort; anything unsent is kept for next time).
+- **Offline:** edits are saved on the device and sent when the connection returns.
+- **No silent overwrites:** each edit is checked against the version the database last reported. If that task changed somewhere
+  else first, your edit is rolled back to the database's version and you are told. Writes go up in one request.
+- **Security policy:** a strict Content-Security-Policy allows only the page's own script (pinned by hash) and requests to the
+  database. After editing the script in `index.html`, run `python csp.py` to re-pin the hash.
+- **Deleting:** soft delete. Deleted tasks sit in **Activity -> Recently deleted** for 7 days, can be restored, then are removed for good.
+- **Default list:** **Activity -> Default list** saves the current tasks as your default and **Revert to default** restores it.
+- **Undo and redo:** every action has Undo, the toast after an undo offers Redo, and bigger actions save a restore point first.
+- **Phones and tablets:** the layout adapts below 900 px and 700 px.
 
-### Deployed site: saving edits to the repo
-GitHub Pages is static, so it cannot write files by itself. Open the **Activity** tab on the live site,
-paste a fine-grained personal access token (this repository only, permission **Contents: Read and write**).
-Then:
-- tasks, notes and activity history are saved to `tasks.json`, `shared-notes.json` and `shared-history.json`
-  about 30 s after your last change (one commit per file, not per edit) and right away when the tab is hidden or closed;
-- saving merges with the repo copy first, so edits from two devices both survive and the newest change to a task wins;
-- on load the site pulls the repo copy, unless that browser still has unsaved edits.
+### Database setup (one time)
+1. Create a Supabase project (free tier). Under Authentication, create your user and turn **off** public sign-ups.
+2. Run the SQL setup script once in the SQL editor. It creates the tables, row-level security (each row belongs to one user),
+   grants, the `keepalive` table and a server-side timestamp trigger.
+3. Put the Project URL and the *publishable/anon* key in `index.html` (`SB_URL`, `SB_KEY`). These are meant to be public;
+   row-level security is what protects the data. Never put a `service_role` key or the database password anywhere in this repo.
 
-The token stays in that browser only. Without a token, edits stay in that browser (export/import buttons are on the same tab).
-
-### Local tray app
-Uses `tasks.local.json`, `history.json`, `notes.json`, `backups/` (all git-ignored) and never writes to the repo.
-On start (and from the **Pull latest from GitHub** menu item) it runs `git pull --ff-only`, so the folder catches up with
-edits saved from the deployed site without ever merging or overwriting your work. The result is in `pull.log`.
+### Keep-alive
+`.github/workflows/supabase-keepalive.yml` reads one row of `keepalive` every 3 days so the free-tier project is not paused.
+It needs the repository secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Run it by hand from the Actions tab to check it.
+GitHub disables scheduled workflows in a public repo after 60 days with no repository activity; re-enable it if that happens.
 
 ## Archive
-The original Django + React version (hosted on Render) is preserved unchanged on the branch
-`archive/old-framework`.
-
-## Token, deleting, defaults and small screens
-
-- **Token safety (deployed site):** the GitHub token is stored *encrypted* in your browser (AES-GCM, key derived from your passphrase with PBKDF2, 250,000 rounds). It is never saved in plain text. You unlock it with the passphrase on each visit and it lives only in memory until you close the tab. Use a fine-grained token limited to this repository with **Contents: Read and write**. Lock or forget it any time from **Activity -> Sync to repo**.
-- **Closing the tab saves:** hiding or closing the page sends one quick write per changed file. If the repo moved on meanwhile, GitHub refuses it (nothing is overwritten) and the edits merge the next time you open the site.
-- **Deleting tasks:** the trash button on a task is a soft delete. Deleted tasks sit in **Activity -> Recently deleted** for 7 days and can be restored (or deleted forever) at any time, then are removed for good. Deletions sync like any other edit, and the newest change wins when two devices disagree.
-- **Default list:** **Activity -> Default list** saves the current tasks (status, progress, urgency) as your default, and **Revert to default** puts everything back. Tasks added after the default are moved to Recently deleted, not destroyed. The default is stored in `default.local.json` locally and `shared-default.json` on the deployed site.
-- **Undo and redo:** every action shows an Undo button, and the toast after an undo offers Redo. Bigger actions (batch revert, revert to default, delete forever) save a restore point first and can be undone from it. The Activity log has per-change Undo as well.
-- **Phones and tablets:** the layout adapts below 900 px (tablet) and 700 px (phone), with larger tap targets, stacked cards and a scrollable tab bar.
+The original Django + React version (hosted on Render) is preserved on the branch `archive/old-framework`.
