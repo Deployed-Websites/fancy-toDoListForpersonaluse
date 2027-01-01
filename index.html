@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GbxyFOrpXgSgyECk/Hsi+g/BFC2qqNeDsVYEOwvIGJg='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rPUyXhkzSnWh11mvS0OGiJIdHSLBuaSJODvH+wl4Mkc='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
 <style>
 :root{--bg:#0d0e13;--s1:#151722;--s2:#1b1e2c;--bd:#262a3d;--tx:#e8eaf4;--mu:#8a90aa;--ac:#7c8cff;--done:#34d399;--part:#fbbf24;--todo:#4b5570;--r:14px}
 *{box-sizing:border-box}
@@ -370,10 +370,22 @@ const toRow=x=>({id:x.id,grp:x.group,title:x.text,status:x.status,progress:x.pro
 const srvRow=r=>({id:r.id,grp:r.grp,title:r.title,status:r.status,progress:r.progress==null?null:r.progress,urgency:r.urgency==null?null:+r.urgency,deleted:!!r.deleted,dts:r.deleted&&r.dts?sec(r.dts):null});
 const fromSrv=r=>{const x={id:r.id,group:r.grp,text:r.title,status:r.status,ts:isoLocal(r.ts)};if(r.progress!=null)x.progress=r.progress;if(r.urgency!=null)x.urgency=+r.urgency;if(r.deleted){x.deleted=true;x.dts=isoLocal(r.dts||r.ts)}return x};
 const rowEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+/* Three-way merge of one task. base = the version we last synced, mine = my local edit, theirs = what the server has now.
+   Fields that belong together are merged as a unit: title, section, status+progress, urgency, deleted+deleted-time.
+   A unit only I changed is kept; a unit only they changed is kept; a unit we both changed differently goes to the newer edit. */
+const MUNITS=[['grp'],['title'],['status','progress'],['urgency'],['deleted','dts']];
+function mergeRow(base,mine,theirs,mineTs,theirsTs){const out={...theirs};let took=false,lost=false;const sub=(o,u)=>JSON.stringify(u.map(k=>o[k]));
+  for(const u of MUNITS){const mc=sub(mine,u)!==sub(base,u),tc=sub(theirs,u)!==sub(base,u);
+    if(!mc)continue;
+    if(!tc){u.forEach(k=>out[k]=mine[k]);took=true;continue}
+    if(sub(mine,u)===sub(theirs,u))continue;
+    if(new Date(mineTs)>new Date(theirsTs)){u.forEach(k=>out[k]=mine[k]);took=true}else lost=true}
+  return {row:out,took,lost}}
+const patchBody=r=>({grp:r.grp,title:r.title,status:r.status,progress:r.progress,urgency:r.urgency,deleted:r.deleted,dts:r.dts});
 
 /* ---------- sync engine: push what changed here, then pull what changed elsewhere ----------
    Every row is compared with the version the server last told us about (its timestamp). A row changed somewhere else since then is
-   not overwritten: your edit to it is rolled back to the server's version. All other changed rows go up in ONE request. */
+   merged field by field with your edit (see mergeRow); only if the merge cannot be written is your edit rolled back. All other changed rows go up in ONE request. */
 const SYNCS={st:'idle',msg:'',timer:null,busy:false,again:false,cur:null,pending:false,last:0};
 const syncDelay=()=>+LSg('td.syncdelay',1500);
 function syncLabel(){if(SYNCS.st==='syncing')return'⟳ syncing…';if(SYNCS.st==='offline')return'⚠ offline · saved on this device'+(SYNCS.pending?', will sync':'');if(SYNCS.st==='error')return'⚠ '+SYNCS.msg;return SYNCS.pending?'● saving…':'✓ synced'}
@@ -383,23 +395,37 @@ async function pullRows(ids){const out=[];for(let i=0;i<ids.length;i+=150)out.pu
 function applyRows(rows,gone){const loc=LSg('td.tasks',[]),base=LSg('td.base',{}),by={};loc.forEach(x=>by[x.id]=x);
   rows.forEach(r=>{by[r.id]=fromSrv(r);base[r.id]={sts:r.ts,r:srvRow(r)}});gone.forEach(id=>{delete by[id];delete base[id]});
   LSs('td.tasks',Object.values(by).sort((a,b)=>a.id-b.id));LSs('td.base',base)}
-async function pushTasks(){const loc=LSg('td.tasks',[]),base=LSg('td.base',{}),ups=[],dels=[],purged=new Set(),seen=new Set(),conflict=new Set(),already=new Set();
+/* A task I edited was also changed elsewhere: merge the two, write the result only if nobody changed it again meanwhile (else try again, 3 times). */
+async function mergeConflicts(ids,ups,stats,conflict){let todo=[...ids];
+  for(let round=0;round<3&&todo.length;round++){const rows=await pullRows(todo),by={};rows.forEach(r=>by[r.id]=r);const again=[];
+    for(const id of todo){const r=by[id],u=ups.find(x=>x.row.id===id),b=LSg('td.base',{})[id],lx=LSg('td.tasks',[]).find(x=>x.id===id);
+      if(!r||!u||!b||!lx){conflict.add(id);continue}
+      const res=mergeRow(b.r,u.row,srvRow(r),lx.ts||'',isoLocal(r.ts));
+      if(rowEq(res.row,srvRow(r))){applyRows([r],[]);if(res.lost)stats.lost++;continue}
+      try{const out=await sbReq('tasks?id=eq.'+id+'&ts=eq.'+encodeURIComponent(r.ts),{method:'PATCH',headers:{Prefer:'return=representation'},body:patchBody(res.row)});
+        if(out&&out[0]){applyRows([out[0]],[]);stats.merged++}else again.push(id)}
+      catch(e){if(e.status>=400&&e.status<500&&e.status!==401&&e.status!==429)conflict.add(id);else throw e}}
+    todo=again}
+  todo.forEach(id=>conflict.add(id))}
+async function pushTasks(){const loc=LSg('td.tasks',[]),base=LSg('td.base',{}),ups=[],dels=[],purged=new Set(),seen=new Set(),conflict=new Set(),already=new Set(),mergeIds=new Set(),stats={merged:0,lost:0,roll:0};
   loc.forEach(x=>{seen.add(String(x.id));const b=base[x.id];if(x.purged){purged.add(x.id);if(b)dels.push(x.id);return}const row=toRow(x);if(!b)ups.push({row,isNew:true});else if(!rowEq(row,b.r))ups.push({row,sts:b.sts})});
   Object.keys(base).forEach(id=>{if(!seen.has(id))dels.push(+id)});
   if(!ups.length&&!dels.length&&!purged.size)return false;
   if(dels.length&&!loc.length&&Object.keys(base).length){const b0=LSg('td.base',{});Object.keys(b0).forEach(k=>delete b0[k]);LSs('td.base',b0);return true}   // an empty local list is a damaged cache, never a reason to delete everything
   const chk=[...ups.filter(u=>!u.isNew).map(u=>u.row.id),...dels];
   if(chk.length){const cur=await sbReq('tasks?select=id,ts&id=in.'+ilist(chk)),m={};cur.forEach(r=>m[r.id]=r.ts);
-    ups.forEach(u=>{if(!u.isNew&&m[u.row.id]!==u.sts)conflict.add(u.row.id)});
+    ups.forEach(u=>{if(!u.isNew&&m[u.row.id]!==u.sts){if(m[u.row.id]===undefined)conflict.add(u.row.id);else mergeIds.add(u.row.id)}});
     dels.forEach(id=>{if(m[id]===undefined)already.add(id);else if(base[id]&&m[id]!==base[id].sts)conflict.add(id)})}
-  const write=ups.filter(u=>!conflict.has(u.row.id)).map(u=>u.row),del=dels.filter(id=>!conflict.has(id)&&!already.has(id));
+  const write=ups.filter(u=>!conflict.has(u.row.id)&&!mergeIds.has(u.row.id)).map(u=>u.row),del=dels.filter(id=>!conflict.has(id)&&!already.has(id));
   try{
     if(write.length){const out=await sbReq('tasks?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:write});const b2=LSg('td.base',{});out.forEach(r=>{b2[r.id]={sts:r.ts,r:srvRow(r)}});LSs('td.base',b2)}
     if(del.length)await sbReq('tasks?id=in.'+ilist(del),{method:'DELETE'});
   }catch(e){if(e.status>=400&&e.status<500&&e.status!==401&&e.status!==429){write.forEach(r=>conflict.add(r.id));del.forEach(id=>conflict.add(id))}else throw e}
+  if(mergeIds.size)await mergeConflicts(mergeIds,ups,stats,conflict);
   const b3=LSg('td.base',{});[...del,...already].forEach(id=>{if(!conflict.has(id))delete b3[id]});LSs('td.base',b3);
   if(purged.size||del.length||already.size)LSs('td.tasks',LSg('td.tasks',[]).filter(x=>!(x.purged&&!conflict.has(x.id))));
-  if(conflict.size){const ids=[...conflict],rows=await pullRows(ids),have=new Set(rows.map(r=>r.id));applyRows(rows,ids.filter(id=>!have.has(id)));toast(`${ids.length} of your edits were rolled back: that data changed somewhere else, or the database refused it.`)}
+  if(conflict.size){const ids=[...conflict],rows=await pullRows(ids),have=new Set(rows.map(r=>r.id));applyRows(rows,ids.filter(id=>!have.has(id)));stats.roll=ids.length}
+  const msg=[];if(stats.merged)msg.push(`${stats.merged} edit${stats.merged>1?'s':''} merged with changes made elsewhere`);if(stats.lost)msg.push(`${stats.lost} lost to a newer edit of the same thing made elsewhere`);if(stats.roll)msg.push(`${stats.roll} rolled back (that data changed elsewhere, or the database refused it)`);if(msg.length)toast(msg.join(' · '));
   return true}
 async function pullTasks(){const srv=await sbReq('tasks?select=id,ts&order=id.asc&limit=1000'),base=LSg('td.base',{}),by={};LSg('td.tasks',[]).forEach(x=>by[x.id]=x);
   const sm={},need=[],gone=[];srv.forEach(r=>{sm[r.id]=1;const b=base[r.id],l=by[r.id];if(!b){if(!l)need.push(r.id);return}if(b.sts===r.ts)return;if(!(l&&!rowEq(toRow(l),b.r)))need.push(r.id)});
@@ -460,7 +486,7 @@ setInterval(()=>{if(STATIC&&VAULT_ON&&(!document.hidden||Date.now()-SYNCS.last>6
 /* ---------- sign-in gate, lock and sign-out ---------- */
 const $g=s=>document.querySelector(s);let SIGNED=null,idleT=null,locking=false;const IDLE_MS=15*60*1000;
 function setGate(m,bad){const e=$g('#gmsg');if(e){e.textContent=m;e.className='meta'+(bad?' bad':'')}}
-function showGate(m){$g('#gate').hidden=false;$g('.wrap').style.display='none';setGate(m||'Sign in to open your tasks.');const b=$g('#gbtn');if(b)b.disabled=false;try{$g('#gemail').focus()}catch(e){}}
+function showGate(m){$g('#gate').hidden=false;$g('.wrap').style.display='none';setGate(m||(!navigator.onLine&&localStorage.getItem('td.vault')?'You are offline. Sign in with your usual email and password to open the copy saved on this device.':'Sign in to open your tasks.'));const b=$g('#gbtn');if(b)b.disabled=false;try{$g('#gemail').focus()}catch(e){}}
 function hideGate(){$g('#gate').hidden=true;$g('.wrap').style.display='';$g('#gpass').value=''}
 function clearUi(){T=[];TR=[];H=[];N={};B=[];D={};load.h=undefined;const v=$g('#view');if(v)v.innerHTML='';const t=$g('#toast');if(t)t.innerHTML=''}
 function bump(){if(!STATIC||!VAULT_ON)return;clearTimeout(idleT);idleT=setTimeout(()=>lockNow('Locked after 15 minutes without activity.'),IDLE_MS)}
@@ -491,7 +517,7 @@ async function initStorage(){
   STATIC=true;legacyCleanup();showGate();await new Promise(res=>{SIGNED=res})}
 
 /* ---------- cards on the Activity tab ---------- */
-const syncCard=()=>!STATIC?'':`<div class="card" style="margin-top:16px"><h3>Sync <span id="syncst" class="meta" style="text-transform:none;letter-spacing:0">${esc(syncLabel())}</span></h3><p class="meta" style="margin:0 0 12px">Your tasks, notes, activity and default list are saved in your database and refreshed about every 10 seconds, so every device stays current. This browser keeps an <b>encrypted</b> copy for speed and offline use. The key is made from your sign-in password and is never stored, so nothing is readable here while you are signed out. It locks itself after 15 minutes without activity. Each edit is checked against what the database last told us; if that data changed somewhere else, your edit is rolled back instead of overwriting it.</p><div class="brow"><button class="btn pri" data-syncnow>⟳ Sync now</button><button class="btn" data-lock>🔒 Lock now</button><button class="btn" data-tokclear>Sign out &amp; erase this device</button></div></div>`;
+const syncCard=()=>!STATIC?'':`<div class="card" style="margin-top:16px"><h3>Sync <span id="syncst" class="meta" style="text-transform:none;letter-spacing:0">${esc(syncLabel())}</span></h3><p class="meta" style="margin:0 0 12px">Your tasks, notes, activity and default list are saved in your database and refreshed about every 10 seconds, so every device stays current. This browser keeps an <b>encrypted</b> copy for speed and offline use. The key is made from your sign-in password and is never stored, so nothing is readable here while you are signed out. It locks itself after 15 minutes without activity. Each edit is checked against what the database last told us; if it changed somewhere else, the two versions are merged field by field (if you both changed the same field, the newer edit wins) instead of one overwriting the other.</p><div class="brow"><button class="btn pri" data-syncnow>⟳ Sync now</button><button class="btn" data-lock>🔒 Lock now</button><button class="btn" data-tokclear>Sign out &amp; erase this device</button></div></div>`;
 const dl=(name,obj)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=name;a.click()};
 function dataAct(k){if(k==='export')dl('task-dashboard-data.json',{tasks:LSg('td.tasks',[]),history:LSg('td.hist',[]),notes:LSg('td.notes',{})});
   else if(k==='tasks')dl('tasks.json',LSg('td.tasks',[]));
