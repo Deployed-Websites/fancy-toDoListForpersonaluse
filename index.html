@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-49LLMLS424icQBuDrdyFElC2TKYRaE10VvD+SeQREy0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GbxyFOrpXgSgyECk/Hsi+g/BFC2qqNeDsVYEOwvIGJg='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
 <style>
 :root{--bg:#0d0e13;--s1:#151722;--s2:#1b1e2c;--bd:#262a3d;--tx:#e8eaf4;--mu:#8a90aa;--ac:#7c8cff;--done:#34d399;--part:#fbbf24;--todo:#4b5570;--r:14px}
 *{box-sizing:border-box}
@@ -1621,7 +1621,7 @@ function ntBoot(){
 
 /* ---- firing (only on the deployed site; the tray app fires for the local list) ---- */
 const ntUrgMap=()=>{const m=new Map();return x=>{let v=m.get(x.id);if(v==null){v=effUrg(x).v;m.set(x.id,v)}return v}};
-function ntShow(n){const o={body:n.body,tag:n.tag,renotify:true,requireInteraction:!!n.sticky,silent:!!n.silent,icon:'icon-192.png',badge:'icon-192.png',data:{tab:n.tab}};
+function ntShow(n){const o={body:n.body,tag:n.tag,renotify:true,requireInteraction:!!n.sticky,silent:!!n.silent,icon:'notif-icon-192.png',badge:'badge-96.png',data:{tab:n.tab}};
   const fb=()=>{try{const x=new Notification(n.title,o);x.onclick=()=>{window.focus();if(TABS.some(t=>t[0]===n.tab)){S.tab=n.tab;render()}x.close()}}catch(e){}};
   if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(n.title,o):fb()).catch(fb);else fb()}
 function ntFire(){if(NTS.pushOn)return;if(!STATIC||typeof Notification==='undefined'||Notification.permission!=='granted'||!T.length)return;
