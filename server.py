@@ -1,5 +1,5 @@
 import json,os,time,shutil,threading,http.server,socketserver
-H=os.path.dirname(os.path.abspath(__file__));F=os.path.join(H,"tasks.json");HF=os.path.join(H,"history.json");NF=os.path.join(H,"notes.json");BD=os.path.join(H,"backups");L=threading.Lock()
+H=os.path.dirname(os.path.abspath(__file__));SEED=os.path.join(H,"tasks.json");F=os.path.join(H,"tasks.local.json");HF=os.path.join(H,"history.json");NF=os.path.join(H,"notes.json");BD=os.path.join(H,"backups");L=threading.Lock()
 def _load(p,d):
     try:
         with open(p,encoding="utf-8") as f:return json.load(f)
@@ -104,6 +104,7 @@ class Q(http.server.BaseHTTPRequestHandler):
         s._j({"ok":1})
 class S(socketserver.ThreadingMixIn,http.server.HTTPServer):daemon_threads=True;allow_reuse_address=True
 def make(port=8765):
+    if not os.path.exists(F) and os.path.exists(SEED):shutil.copyfile(SEED,F)  # local copy; edits here never touch the repo's tasks.json
     if not os.path.exists(HF):
         with L:
             t=_load(F,[]);_save(HF,[{"t":time.strftime("%Y-%m-%dT%H:%M:%S"),"pct":_pct(t),"id":None,"text":"Dashboard started","group":"","from":None,"to":None}])

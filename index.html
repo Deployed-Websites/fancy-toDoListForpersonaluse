@@ -135,16 +135,40 @@ async function fakeApi(url,opts){const p=url.split('?')[0].replace(/^.*\/api\//,
   if(p==='batch'){const by={};t.forEach(x=>by[x.id]=x);(d.changes||[]).forEach(c=>{const x=by[c.id];if(x){const ns=c.status;sApply(t,x,ns,ns==='done'?100:ns==='todo'?0:Math.max(1,Math.min(99,+c.progress||50)),'revert')}});return jres({ok:1})}
   if(p==='progress'||p==='status'){const x=t.find(y=>y.id===d.id);if(x){if(p==='progress'){const q=Math.max(0,Math.min(100,Math.round(+d.progress)));sApply(t,x,q===0?'todo':q>=100?'done':'part',q,'progress')}else{const ns=d.status;sApply(t,x,ns,ns==='done'?100:ns==='todo'?0:Math.max(1,Math.min(99,Math.round(+d.progress||50))),'status')}}return jres({ok:1})}
   if(p==='report')return jres({error:'PDF/Word need the local server'},501);return jres({},404)}
-window.fetch=(u,o)=>STATIC&&typeof u==='string'&&u.includes('/api/')?fakeApi(u,o):realFetch(u,o);
+window.fetch=(u,o)=>{if(STATIC&&typeof u==='string'&&u.includes('/api/')){const pr=fakeApi(u,o);if(o&&o.method==='POST'&&/\/api\/(status|progress|add|urgency|batch|restore)/.test(u))pr.then(()=>{LSs('td.dirty',1);schedPush()});return pr}return realFetch(u,o)};
 async function initStorage(){
   try{const r=await realFetch('api/tasks',{cache:'no-store'});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){STATIC=false;return}}catch(e){}
-  STATIC=true;if(LSg('td.tasks',null)===null){let t=[];try{const r=await realFetch('tasks.json',{cache:'no-store'});if(r.ok)t=await r.json()}catch(e){}
-    LSs('td.tasks',Array.isArray(t)?t:[]);LSs('td.hist',[{t:lnow(),pct:sPct(t),id:null,text:'Loaded shared tasks.json',group:'',from:null,to:null}])}}
+  STATIC=true;
+  if(LSg('td.tasks',null)===null||!LSg('td.dirty',0)){let t=null;
+    if(SYNC_OK()&&ghTok()){try{t=JSON.parse(unb64((await ghGet()).content))}catch(e){setSync('error','could not read repo ('+e.message+')')}}
+    if(!Array.isArray(t)){try{const r=await realFetch('tasks.json?t='+Date.now(),{cache:'no-store'});if(r.ok)t=await r.json()}catch(e){}}
+    if(Array.isArray(t)){LSs('td.tasks',t);if(LSg('td.hist',null)===null)LSs('td.hist',[{t:lnow(),pct:sPct(t),id:null,text:'Loaded shared tasks.json',group:'',from:null,to:null}])}
+    else if(LSg('td.tasks',null)===null){LSs('td.tasks',[])}}}
+const SYNC={st:'idle',msg:'',timer:null,busy:false,again:false,
+  repo(){const o=LSg('td.syncrepo','');if(o&&o.includes('/')){const[a,b]=o.split('/');return{o:a,r:b}}return{o:location.hostname.split('.')[0],r:location.pathname.split('/').filter(Boolean)[0]||''}}};
+const SYNC_OK=()=>STATIC&&(/\.github\.io$/.test(location.hostname)||!!LSg('td.syncrepo',''));
+const ghApi=()=>LSg('td.ghapi','https://api.github.com'),ghTok=()=>LSg('td.token','');
+const b64=x=>btoa(unescape(encodeURIComponent(x))),unb64=x=>decodeURIComponent(escape(atob(x.replace(/\s/g,''))));
+const ghH=()=>({'Authorization':'Bearer '+ghTok(),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+async function ghGet(){const{o,r}=SYNC.repo(),res=await realFetch(`${ghApi()}/repos/${o}/${r}/contents/tasks.json?ref=main&t=${Date.now()}`,{headers:ghH(),cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);return res.json()}
+function syncLabel(){if(!SYNC_OK())return'';if(!ghTok())return'Not syncing (no token)';return SYNC.st==='syncing'?'⟳ saving to repo…':SYNC.st==='error'?'⚠ repo sync failed: '+SYNC.msg:SYNC.st==='saved'?'✓ saved to repo':LSg('td.dirty',0)?'● unsynced edits':'✓ in sync with repo'}
+function setSync(st,m){SYNC.st=st;SYNC.msg=m||'';const e=document.querySelector('#syncst');if(e)e.textContent=syncLabel()}
+async function syncPush(retry){if(!SYNC_OK()||!ghTok())return;if(SYNC.busy){SYNC.again=true;return}SYNC.busy=true;setSync('syncing');let again409=false;
+  try{const cur=await ghGet(),{o,r}=SYNC.repo(),body=JSON.stringify(LSg('td.tasks',[]),null,1)+'\n';
+    const res=await realFetch(`${ghApi()}/repos/${o}/${r}/contents/tasks.json`,{method:'PUT',headers:{...ghH(),'Content-Type':'application/json'},body:JSON.stringify({message:'Update tasks from dashboard',content:b64(body),sha:cur.sha,branch:'main'})});
+    if(res.status===409&&!retry)again409=true;else if(!res.ok)throw new Error('HTTP '+res.status);else{LSs('td.dirty',0);setSync('saved')}}
+  catch(e){setSync('error',e.message)}
+  SYNC.busy=false;if(again409)return syncPush(true);if(SYNC.again){SYNC.again=false;schedPush()}}
+function schedPush(){if(!SYNC_OK()||!ghTok())return;clearTimeout(SYNC.timer);SYNC.timer=setTimeout(()=>syncPush(),3500)}
+async function setToken(){const v=(($('#tokin')||{}).value||'').trim();if(!v){toast('Paste a token first');return}LSs('td.token',v);
+  try{await ghGet();setSync('idle');toast('Token works, sync enabled');if(LSg('td.dirty',0))syncPush()}catch(e){localStorage.removeItem('td.token');toast('Token rejected ('+e.message+'). It needs Contents: read and write on this repo.')}load.h=undefined;load()}
+const syncCard=()=>SYNC_OK()?`<div class="card" style="margin-top:16px"><h3>Sync to repo <span id="syncst" class="meta" style="text-transform:none;letter-spacing:0">${esc(syncLabel())}</span></h3><p class="meta" style="margin:0 0 12px">Edits made on this site are committed to <b>tasks.json</b> in <b>${esc(SYNC.repo().o+'/'+SYNC.repo().r)}</b>. A static page can't write to GitHub without a credential, so paste a fine-grained personal access token (only this repository, permission <b>Contents: Read and write</b>). It is stored only in this browser. The local tray app never reads or writes the repo.</p><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">${ghTok()?`<button class="btn pri" data-syncnow>⟳ Sync now</button><button class="btn" data-tokclear>Remove token</button>`:`<input class="s" id="tokin" type="password" placeholder="github_pat_…" style="min-width:260px"><button class="btn pri" data-tokset>Save token</button><a class="btn" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create token ↗</a>`}</div></div>`:'';
+
 const dl=(name,obj)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=name;a.click()};
 function dataAct(k){if(k==='export')dl('task-dashboard-data.json',{tasks:LSg('td.tasks',[]),history:LSg('td.hist',[]),notes:LSg('td.notes',{})});
   else if(k==='tasks')dl('tasks.json',LSg('td.tasks',[]));
-  else if(k==='reset'){if(!confirm('Discard the edits saved in this browser and reload the shared tasks.json?'))return;Object.keys(localStorage).filter(x=>x.startsWith('td.')).forEach(x=>localStorage.removeItem(x));initStorage().then(()=>{load.h=undefined;load();toast('Reset to shared tasks.json')})}}
-async function dataImport(f){if(!f)return;try{const j=JSON.parse(await f.text());if(Array.isArray(j)){sBackup(true);LSs('td.tasks',j)}else if(j&&Array.isArray(j.tasks)){sBackup(true);LSs('td.tasks',j.tasks);if(j.history)LSs('td.hist',j.history);if(j.notes)LSs('td.notes',j.notes)}else throw 0;load.h=undefined;load();toast('Imported')}catch(e){toast('That file is not a valid export')}}
+  else if(k==='reset'){if(!confirm('Discard the edits saved in this browser and reload the shared tasks.json?'))return;Object.keys(localStorage).filter(x=>x.startsWith('td.')&&x!=='td.token'&&x!=='td.syncrepo'&&x!=='td.ghapi').forEach(x=>localStorage.removeItem(x));initStorage().then(()=>{load.h=undefined;load();toast('Reset to shared tasks.json')})}}
+async function dataImport(f){if(!f)return;try{const j=JSON.parse(await f.text());if(Array.isArray(j)){sBackup(true);LSs('td.tasks',j)}else if(j&&Array.isArray(j.tasks)){sBackup(true);LSs('td.tasks',j.tasks);if(j.history)LSs('td.hist',j.history);if(j.notes)LSs('td.notes',j.notes)}else throw 0;LSs('td.dirty',1);schedPush();load.h=undefined;load();toast('Imported')}catch(e){toast('That file is not a valid export')}}
 const dataCard=()=>`<div class="card" style="margin-top:16px"><h3>Your data · saved in this browser</h3><p class="meta" style="margin:0 0 12px">This page is static (GitHub Pages can't write files), so your edits are stored in this browser. To move them elsewhere or update the shared list: export, then replace <b>tasks.json</b> in the repo. The local server (tray app) writes tasks.json for you.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-dexport>⬇ Export everything (JSON)</button><button class="btn" data-dexport-tasks>⬇ Export tasks.json only</button><label class="btn">⬆ Import<input type="file" id="dimp" accept=".json" hidden></label><button class="btn" data-dreset>↺ Reset to shared tasks.json</button></div></div>`;
 function printReport(){const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print');return}w.document.write(`<!doctype html><title>Progress report</title><style>body{font:13px/1.5 Georgia,serif;margin:28px;color:#111}pre{white-space:pre-wrap;font:12px/1.45 Consolas,monospace}</style><pre>${esc($('#out').value)}</pre>`);w.document.close();w.focus();setTimeout(()=>w.print(),300)}
 
@@ -297,7 +321,7 @@ function vActivity(){
   const bars=days.map((d,i)=>{const n=byDay[d]||0,h=n/mx*90;return `<rect class="hov" data-tip="<b>${n} completed</b><br>${d}" x="${i*48+6}" y="${110-h}" width="34" height="${Math.max(h,2)}" rx="5" fill="${n?'#34d399':'#232739'}"/><text x="${i*48+23}" y="126" text-anchor="middle" fill="#8a90aa" font-size="9.5">${d.slice(8)}</text>`}).join('');
   return `<div class="card" style="margin-bottom:16px"><h3>Progress over time</h3>${timeline(()=>true)}</div><div class="grid g3"><div class="card"><h3>Tasks completed per day · last 14 days</h3><svg class="chart" viewBox="0 0 680 132">${bars}</svg></div>
   <div class="card"><h3>Changes</h3><div class="rn"><span>Show the latest</span><input type="range" id="rn" min="1" max="50" value="${Math.min(50,S.recentN)}"><input type="number" class="s numi" id="rnn" min="1" max="500" value="${S.recentN}"><span class="meta">— the rest stay saved under “Older changes”</span></div><div id="recentwrap">${recentHtml()}</div></div></div>
-  <div class="card"><h3>Restore points <span style="text-transform:none;letter-spacing:0">a backup is saved automatically before changes — restore any of them</span></h3><div class="log">${B.slice(0,15).map(b=>`<div class="lg"><span style="flex:1">State before the change at ${new Date(b.t).toLocaleString()}</span><span class="meta">${b.pct}% · ${b.done} done · ${b.part} in progress</span><button class="btn" data-restore="${esc(b.name)}">Restore</button></div>`).join('')||'<div class="empty">Backups appear after your first change.</div>'}</div></div>${STATIC?dataCard():''}`}
+  <div class="card"><h3>Restore points <span style="text-transform:none;letter-spacing:0">a backup is saved automatically before changes — restore any of them</span></h3><div class="log">${B.slice(0,15).map(b=>`<div class="lg"><span style="flex:1">State before the change at ${new Date(b.t).toLocaleString()}</span><span class="meta">${b.pct}% · ${b.done} done · ${b.part} in progress</span><button class="btn" data-restore="${esc(b.name)}">Restore</button></div>`).join('')||'<div class="empty">Backups appear after your first change.</div>'}</div></div>${STATIC?syncCard()+dataCard():''}`}
 
 /* ---------- export ---------- */
 const scopeTasks=()=>E.scope==='project'?pTasks(E.proj):E.scope==='chunk'?T.filter(x=>x.group===E.chunk):E.scope==='pick'?T.filter(x=>E.picked[x.id]):T;
@@ -372,6 +396,9 @@ document.addEventListener('click',e=>{
   else if(g('dexport-tasks'))dataAct('tasks');
   else if(g('dexport'))dataAct('export');
   else if(g('dreset'))dataAct('reset');
+  else if(g('tokset'))setToken();
+  else if(g('tokclear')){localStorage.removeItem('td.token');toast('Token removed');load.h=undefined;load()}
+  else if(g('syncnow'))syncPush();
   else if(g('exprint'))printReport();
   else if(el=g('revert'))revertTo(+el.dataset.revert);
   else if(el=g('older')){S.olderOpen=!S.olderOpen;$('#recentwrap').innerHTML=recentHtml()}
@@ -425,6 +452,6 @@ document.addEventListener('dragend',()=>$$('.drag,.over').forEach(x=>x.classList
 document.addEventListener('dragover',e=>{const c=e.target.closest('[data-drop]');if(c){e.preventDefault();$$('.col').forEach(x=>x.classList.toggle('over',x===c))}});
 document.addEventListener('drop',e=>{const c=e.target.closest('[data-drop]');if(c&&dragId!=null){e.preventDefault();setSt(dragId,c.dataset.drop);dragId=null}});
 setInterval(()=>{if(!document.hidden)load().catch(()=>{$('#ago').textContent='offline'})},3000);
-setInterval(()=>{if(last)$('#ago').textContent=`live · synced ${Math.max(0,Math.round((Date.now()-last)/1000))}s ago${STATIC?' · saved in this browser':''}`},1000);
+setInterval(()=>{if(last)$('#ago').textContent=`live · synced ${Math.max(0,Math.round((Date.now()-last)/1000))}s ago${STATIC?' · '+(SYNC_OK()&&ghTok()?syncLabel():'saved in this browser'):''}`},1000);
 initStorage().then(()=>load());
 </script></body></html>
