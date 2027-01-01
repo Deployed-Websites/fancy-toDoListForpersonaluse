@@ -158,7 +158,11 @@ const ENV=k=>Deno.env.get(k)||'';
 const SBU=()=>ENV('SUPABASE_URL'),SRK=()=>ENV('SUPABASE_SERVICE_ROLE_KEY');
 const ORDER=['crit','high','med','low'];
 const SITE='https://deployed-websites.github.io/fancy-toDoListForpersonaluse/';
-const json=(o,c)=>new Response(JSON.stringify(o),{status:c||200,headers:{'Content-Type':'application/json'}});
+/* Browsers ask permission (an OPTIONS "preflight") before calling this from the website, so every reply carries CORS headers for the site only */
+const ORIGINS=['https://deployed-websites.github.io'];
+const cors=req=>{const o=(req&&req.headers.get('origin'))||'';return{'Access-Control-Allow-Origin':ORIGINS.includes(o)?o:ORIGINS[0],'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Max-Age':'86400','Vary':'Origin'}};
+let CUR=null;
+const json=(o,c)=>new Response(JSON.stringify(o),{status:c||200,headers:{'Content-Type':'application/json',...cors(CUR)}});
 async function db(path,opt){opt=opt||{};
   const r=await fetch(SBU()+'/rest/v1/'+path,{method:opt.method||'GET',headers:{apikey:SRK(),Authorization:'Bearer '+SRK(),'Content-Type':'application/json',...(opt.headers||{})},body:opt.body?JSON.stringify(opt.body):undefined});
   if(!r.ok)throw new Error(path.split('?')[0]+' '+r.status+' '+(await r.text().catch(()=>'')).slice(0,120));
@@ -216,5 +220,5 @@ async function run(req){
   if(res.gone.size)await db('push_subs?id=in.('+[...res.gone].join(',')+')',{method:'DELETE'}).catch(()=>{});
   if(res.okIds.size)await db('push_subs?id=in.('+[...res.okIds].join(',')+')',{method:'PATCH',body:{last_ok:new Date(now).toISOString()}}).catch(()=>{});
   res.removed=res.gone.size;const out={...res,okIds:res.okIds.size,gone:res.gone.size,errors:res.errors.slice(0,5)};return json(out)}
-Deno.serve(async req=>{try{return await run(req)}catch(e){return json({error:String(e&&e.message||e).slice(0,200)},500)}});
+Deno.serve(async req=>{CUR=req;if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors(req)});try{return await run(req)}catch(e){return json({error:String(e&&e.message||e).slice(0,200)},500)}});
 /*END-HANDLER*/
