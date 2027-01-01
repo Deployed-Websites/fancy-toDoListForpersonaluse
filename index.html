@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8itipjR+yTql3f4z+yTHdumoUCEMmqCa4lPIoh6qf70='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-49LLMLS424icQBuDrdyFElC2TKYRaE10VvD+SeQREy0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
 <style>
 :root{--bg:#0d0e13;--s1:#151722;--s2:#1b1e2c;--bd:#262a3d;--tx:#e8eaf4;--mu:#8a90aa;--ac:#7c8cff;--done:#34d399;--part:#fbbf24;--todo:#4b5570;--r:14px}
 *{box-sizing:border-box}
@@ -216,6 +216,31 @@ img,svg{max-width:100%}
 .nt-est{font-size:11.5px;color:var(--mu);margin-top:8px}.nt-est .warn{color:var(--part)}.nt-est .bad{color:#f87171}.nt-dr{font-style:italic}
 @media(max-width:560px){.nt-c{flex:1 1 100%;justify-content:flex-start}.nt-lh .nt-sm{display:none}.nt-t{width:54px}}
 /*END-NT-CSS*/
+
+/* ---------- small screens and long text: nothing may stretch the page or get cut off ----------
+   Added as an audit fix. Long names, URLs and pasted text wrap instead of stretching a grid column or flex row,
+   and anything that is allowed to be wide (tables, pipeline, board on tablets) scrolls inside its own box. */
+body{overflow-wrap:anywhere}
+:where(.grid,.g2,.g3,.gex,.board,.kpis,.pcards,.prow,.imp-cols,.imp-fmts,.imp-flow,.row,.up,.lg,.chh,.phead,.rn,.urgs,.urgp,.nt-row,.nt-tr,.nt-c,.col,.card,.card2,.ch,.tx,.step)>*{min-width:0}
+.card,.col,.card2,.ch,.urgp,main{min-width:0}
+.prow .nm{white-space:normal}                      /* project names on the Overview used to be cut with an ellipsis */
+.chh{flex-wrap:wrap}
+.chh .nm{flex:1 1 140px}
+.lgt{flex:1 1 150px;min-width:0}                   /* Activity row text */
+.lg .w{margin-left:auto}
+.log{overflow-x:auto}                              /* if anything is ever wider, scroll it, never hide it */
+.pill{white-space:normal;max-width:100%;text-align:left;line-height:1.3}
+.step .lb{overflow-wrap:anywhere}
+.imp-cols{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.col h4{gap:8px}
+.col h4 span{flex:none}
+/* toasts: wide enough to read, never wider than the screen, Undo always visible */
+#toast{width:max-content;max-width:min(560px,calc(100vw - 20px));overflow-wrap:anywhere}
+#toast .btn{flex:none}
+@media(max-width:700px){
+  #toast,#toast.on{left:10px;right:10px;transform:none;width:auto;max-width:none;justify-content:space-between}
+  #toast:not(.on){transform:translateY(30px)}
+}
 </style></head><body><div id="gate" hidden><form id="gform" autocomplete="on"><h2>Task dashboard</h2><p id="gmsg" class="meta">Sign in to open your tasks.</p><input id="gemail" type="email" name="email" autocomplete="username" placeholder="Email" required><input id="gpass" type="password" name="password" autocomplete="current-password" placeholder="Password" required><button id="gbtn" class="btn pri" type="submit">Sign in</button><p class="meta" style="margin:0;font-size:12px">Your password also unlocks the encrypted copy kept in this browser. It is never stored.</p></form></div><div class="wrap">
 <header><h1>📊 Task Dashboard</h1><div style="margin-left:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="pills" id="scale"></div><div class="live" style="margin-left:0"><span class="dot"></span><span id="ago">live</span></div></div></header>
 <nav id="tabs"></nav><p class="hint" id="hint"></p><main id="view"></main></div>
@@ -633,7 +658,7 @@ function logRow(e){const inT=T.find(x=>x.id===e.id),inTR=TR.find(x=>x.id===e.id)
   const chip=sp?`<span class="chipS deleted">${e.kind==='delete'||(e.kind==='bulk'&&/^Deleted(?! forever)/.test(e.text))?'Deleted':e.kind==='undelete'||(e.kind==='bulk'&&/^Restored/.test(e.text))?'Restored':'Deleted forever'}</span>`:`<span class="chipS ${e.to}">${LBL[e.to]}${e.to==='part'&&e.pto!=null?' '+e.pto+'%':''}</span>`;
   const bt=e.kind==='bulk'&&/^Deleted(?! forever)/.test(e.text)?(e.ids||[]).filter(i=>TR.some(x=>x.id===i)):[],
     spBtn=bt.length?`<button class="btn" title="Bring back the ${bt.length} task${bt.length===1?'':'s'} from this change that are still deleted" data-undelids="${bt.join(',')}">↶ Undo</button>`:e.kind==='delete'&&inTR?`<button class="btn" title="Bring this task back" data-undel="${e.id}">↶ Undo</button>`:e.kind==='undelete'&&inT?`<button class="btn" title="Delete it again" data-del="${e.id}">↶ Undo</button>`:'';
-  return `<div class="lg"><span class="gd" style="background:${gcol(e.group)||'#6b7390'}"></span><span style="flex:1">${esc(e.text)}${e.kind==='revert'?' <span class="meta">(revert)</span>':''}</span>${chip}<span class="w">${ago(e.t)}</span>${spBtn}${can?`<button class="btn" title="Undo only this change. Other tasks are not touched." data-undo="${e.id}:${e.from}:${e.pfrom??''}">↶ Undo</button>`:''}${real&&later>0?`<button class="btn" title="Put every task back the way it was before this change: undoes this change and all ${later} later one(s)." data-revert="${e.i}">⏪ Undo this + ${later} later</button>`:''}</div>`}
+  return `<div class="lg"><span class="gd" style="background:${gcol(e.group)||'#6b7390'}"></span><span class="lgt">${esc(e.text)}${e.kind==='revert'?' <span class="meta">(revert)</span>':''}</span>${chip}<span class="w">${ago(e.t)}</span>${spBtn}${can?`<button class="btn" title="Undo only this change. Other tasks are not touched." data-undo="${e.id}:${e.from}:${e.pfrom??''}">↶ Undo</button>`:''}${real&&later>0?`<button class="btn" title="Put every task back the way it was before this change: undoes this change and all ${later} later one(s)." data-revert="${e.i}">⏪ Undo this + ${later} later</button>`:''}</div>`}
 function recentHtml(){const all=evList(),rec=all.slice(0,S.recentN),old=all.slice(S.recentN);
   return `<div class="log">${rec.map(logRow).join('')||'<div class="empty">Change a task and it shows up here.</div>'}</div>${old.length?`<div class="older"><button class="back" data-older>${S.olderOpen?'▾':'▸'} Older changes (${old.length}) · ${S.olderOpen?'click to minimise':'click to expand'}</button>${S.olderOpen?`<div class="log" style="max-height:440px">${old.map(logRow).join('')}</div>`:''}</div>`:''}`}
 async function revertTo(i){const ev=H.map((e,k)=>({...e,k})).filter(e=>e.k>=i&&e.id!=null&&e.kind!=='add'&&e.from!=null&&!['delete','undelete','purge'].includes(e.kind)),tgt={};
