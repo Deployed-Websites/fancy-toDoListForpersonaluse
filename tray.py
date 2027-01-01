@@ -4,6 +4,17 @@ import server
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8765;URL=f"http://127.0.0.1:{PORT}"
 AUTO="--autostart" in sys.argv;DELAY=90
 srv=None;win=None;quitting=[False]
+def pull(i=None,m=None):
+    """Fast-forward this folder to GitHub (so edits saved from the deployed site do not leave us behind). Never merges or overwrites."""
+    if not os.path.isdir(os.path.join(HERE,".git")):return "no git repo"
+    try:
+        r=subprocess.run(["git","-C",HERE,"pull","--ff-only"],capture_output=True,text=True,timeout=40,creationflags=0x08000000)
+        msg=(r.stdout+r.stderr).strip().splitlines()[-1:] or ["done"]
+        out=("ok: " if r.returncode==0 else "skipped: ")+msg[0]
+    except Exception as e:out="skipped: "+str(e)[:100]
+    try:open(os.path.join(HERE,"pull.log"),"a",encoding="utf-8").write(time.strftime("%Y-%m-%d %H:%M:%S ")+out+"\n")
+    except Exception:pass
+    return out
 def icon(on):
     im=Image.new("RGB",(64,64),(30,30,40));d=ImageDraw.Draw(im)
     d.pieslice((6,6,58,58),-90,200,fill=(60,180,110) if on else (140,140,140));d.ellipse((22,22,42,42),fill=(30,30,40));return im
@@ -45,10 +56,12 @@ tray=pystray.Icon("tasks",icon(False),"Task Dashboard",pystray.Menu(
     pystray.MenuItem("Start server",start,enabled=lambda i:not running()),
     pystray.MenuItem("Stop server",stop,enabled=lambda i:running()),
     pystray.Menu.SEPARATOR,
+    pystray.MenuItem("Pull latest from GitHub",lambda i,m:threading.Thread(target=pull,daemon=True).start()),
     pystray.MenuItem("Quit",quit_)))
 def setup(i):
     i.visible=True
     def go():
+        pull()   # catch up with edits made on the deployed site (fast-forward only)
         if AUTO:  # login start: wait 90s for the system to settle
             i.title="Task Dashboard - starting in 90s";time.sleep(DELAY)
         if not quitting[0] and not running():start()
