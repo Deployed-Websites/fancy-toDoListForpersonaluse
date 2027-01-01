@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8yjmlHnmrxxVBb9NqaQ6eZCfED96OYQy4neV5NtHPz8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Task Dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tnnjBMFQD46El/nnggbS91G1m1YHSgJ2BjdH9lvAdNI='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
 <style>
 :root{--bg:#0d0e13;--s1:#151722;--s2:#1b1e2c;--bd:#262a3d;--tx:#e8eaf4;--mu:#8a90aa;--ac:#7c8cff;--done:#34d399;--part:#fbbf24;--todo:#4b5570;--r:14px}
 *{box-sizing:border-box}
@@ -187,6 +187,35 @@ img,svg{max-width:100%}
 .imp-parts{display:flex;flex-direction:column;gap:4px;margin:8px 0}.imp-part{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:6px 10px;background:var(--s1);border:1px solid var(--bd);border-radius:8px;font-size:12.5px}
 .imp-cut{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 10px 2px 24px}.imp-cut .imp-in{width:96px}.imp-cut .btn{padding:3px 9px}
 /*END-IMP-CSS*/
+/*NT-CSS*/
+.nt{display:flex;flex-direction:column;gap:16px;min-width:0}.nt h4{margin:0 0 8px;font-size:13px}.nt small.nt-sm,.nt-sm{color:var(--mu);font-size:12px;font-weight:400;text-transform:none;letter-spacing:0}
+.nt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:16px}
+.nt-f{display:flex;justify-content:space-between;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--bd)}.nt-f:last-child{border-bottom:0}
+.nt-l{display:flex;flex-direction:column;min-width:0;flex:1 1 170px}.nt-l small{color:var(--mu);font-size:11.5px;margin-top:1px}
+.nt-c{display:flex;align-items:center;gap:7px;flex:0 0 auto;max-width:100%}
+.nt-in{background:var(--s2);border:1px solid var(--bd);color:var(--tx);border-radius:8px;padding:6px 9px;font:inherit;font-size:13px;min-width:0;max-width:100%}.nt-in:focus{outline:0;border-color:var(--ac)}
+.nt-in.n{width:84px}.nt-in.w{width:150px}.nt-in.w2{width:100%;max-width:440px}
+.nt-u{color:var(--mu);font-size:12px;white-space:nowrap}
+.nt-chip{font-style:normal;font-size:10.5px;padding:2px 8px;border-radius:20px;border:1px solid var(--bd);color:var(--mu);white-space:nowrap;min-width:46px;text-align:center}.nt-chip.c{border-color:var(--ac);color:var(--ac)}
+.nt-rs{background:none;border:0;color:var(--ac);cursor:pointer;font-size:15px;padding:0 2px;line-height:1}.nt-rsx{display:inline-block;width:17px}
+.nt-sw{position:relative;display:inline-block;width:38px;height:22px;flex:0 0 auto}.nt-sw input{opacity:0;width:100%;height:100%;margin:0;position:absolute;inset:0;cursor:pointer;z-index:1}
+.nt-sw b{position:absolute;inset:0;border-radius:22px;background:var(--s2);border:1px solid var(--bd);transition:.15s}.nt-sw b:after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--mu);transition:.15s}
+.nt-sw input:checked+b{background:var(--ac);border-color:var(--ac)}.nt-sw input:checked+b:after{left:18px;background:#0b0c14}
+.nt-blk{padding-top:12px}.nt-row{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin-top:8px}.nt-row label{color:var(--mu);font-size:12.5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nt-ok{color:var(--done);margin:0 0 8px;font-size:13px}.nt-w{color:var(--part);margin:0 0 8px;font-size:13px}
+.nt-lv{border:1px solid var(--bd);border-radius:12px;margin-bottom:8px;overflow:hidden;background:var(--s1)}
+.nt-lh{width:100%;display:flex;align-items:center;gap:10px;padding:11px 14px;background:none;border:0;color:var(--tx);font:inherit;cursor:pointer;text-align:left;min-width:0}.nt-lh:hover{background:var(--s2)}
+.nt-lh .nt-sm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nt-ar{color:var(--mu)}
+.nt-lvb{padding:2px 14px 10px;border-top:1px solid var(--bd)}
+.nt-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;display:inline-block}
+.nt-chips{display:flex;flex-wrap:wrap;gap:6px}.nt-pc{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:20px;padding:4px 11px;font-size:12.5px;cursor:pointer;color:var(--mu)}.nt-pc:has(input:checked){border-color:var(--part);color:var(--part)}
+.nt-tr{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--bd)}.nt-tt{flex:1 1 220px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nt-bars{display:flex;align-items:flex-end;gap:3px;height:52px}.nt-bars i{flex:1;background:var(--ac);border-radius:3px 3px 0 0;min-width:3px}
+.nt-pr{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--bd);font-size:13px;min-width:0}.nt-t{color:var(--mu);font-variant-numeric:tabular-nums;width:64px;flex:0 0 auto}.nt-k{color:var(--mu);font-style:normal;font-size:11.5px;white-space:nowrap}
+.nt-grey{opacity:.72}.nt-grey:hover,.nt-grey:focus-within{opacity:1}.nt-pt{font-size:13px;margin-bottom:4px}.nt-pt span{color:var(--mu);font-size:11.5px}
+.nt-est{font-size:11.5px;color:var(--mu);margin-top:8px}.nt-est .warn{color:var(--part)}.nt-est .bad{color:#f87171}.nt-dr{font-style:italic}
+@media(max-width:560px){.nt-c{flex:1 1 100%;justify-content:flex-start}.nt-lh .nt-sm{display:none}.nt-t{width:54px}}
+/*END-NT-CSS*/
 </style></head><body><div id="gate" hidden><form id="gform" autocomplete="on"><h2>Task dashboard</h2><p id="gmsg" class="meta">Sign in to open your tasks.</p><input id="gemail" type="email" name="email" autocomplete="username" placeholder="Email" required><input id="gpass" type="password" name="password" autocomplete="current-password" placeholder="Password" required><button id="gbtn" class="btn pri" type="submit">Sign in</button><p class="meta" style="margin:0;font-size:12px">Your password also unlocks the encrypted copy kept in this browser. It is never stored.</p></form></div><div class="wrap">
 <header><h1>📊 Task Dashboard</h1><div style="margin-left:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="pills" id="scale"></div><div class="live" style="margin-left:0"><span class="dot"></span><span id="ago">live</span></div></div></header>
 <nav id="tabs"></nav><p class="hint" id="hint"></p><main id="view"></main></div>
@@ -195,7 +224,7 @@ img,svg{max-width:100%}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RET_DAYS=7,LBL={todo:'To do',part:'In progress',done:'Done'},LLM_ST={todo:'todo',part:'in_progress',done:'done'},W={todo:0,part:.5,done:1},COL={todo:'#4b5570',part:'#fbbf24',done:'#34d399'};
 const PAL=['#7c8cff','#34d399','#f472b6','#fbbf24','#22d3ee','#a78bfa','#fb923c','#60a5fa','#f87171','#2dd4bf','#a3e635'];
-const TABS=[['overview','Overview','Your overall picture. Click a project to go deeper.'],['projects','Projects','Every project in depth. Open one for its full stage-by-stage page.'],['board','Board','Drag tasks between columns to update their status.'],['activity','Activity','What changed and when. Undo any change from here.'],['export','Export','Turn your tasks and notes into a clean summary for an LLM or for a person.'],['import','Import','Drop a file or paste text and it fills in your tasks. You check a preview before anything changes.']];
+const TABS=[['overview','Overview','Your overall picture. Click a project to go deeper.'],['projects','Projects','Every project in depth. Open one for its full stage-by-stage page.'],['board','Board','Drag tasks between columns to update their status.'],['activity','Activity','What changed and when. Undo any change from here.'],['export','Export','Turn your tasks and notes into a clean summary for an LLM or for a person.'],['import','Import','Drop a file or paste text and it fills in your tasks. You check a preview before anything changes.'],['notif','Notifications','Choose what alerts you, how often, and how loudly. Everything starts on Auto and any setting can be changed.']];
 const DESC={};
 const PLAN={};
 let T=[],TR=[],D={},H=[],N={},B=[],last=0,S={tab:'overview',proj:null,col:{},noteOpen:{},bproj:'all',pend:false,urgOpen:{},sortU:false,olderOpen:false,recentN:(()=>{try{return+localStorage.getItem('recentN')||10}catch(e){return 10}})()};
@@ -484,7 +513,7 @@ function render(anim=true){
   $('#scale').innerHTML='<span class="meta">Urgency scale</span>'+[['levels','Levels'],['10','0–10'],['100','0–100']].map(([k,l])=>`<button class="pill ${SCALE===k?'on':''}" data-scale="${k}">${l}</button>`).join('');
   $('#hint').textContent=(TABS.find(t=>t[0]===S.tab)||[])[2];
   const v=$('#view');v.className=anim?'view':'';
-  v.innerHTML=({overview:vOverview,projects:vProjects,board:vBoard,activity:vActivity,export:vExport,import:vImport})[S.tab]();
+  v.innerHTML=({overview:vOverview,projects:vProjects,board:vBoard,activity:vActivity,export:vExport,import:vImport,notif:vNotif})[S.tab]();
   after(anim);if(S.tab==='export')updateOut();
   if(id&&$('#'+id)){const e=$('#'+id);e.focus();try{e.setSelectionRange(pos,pos)}catch(_){}}
   if(S.adding&&$('#addin'))$('#addin').focus();
@@ -713,8 +742,10 @@ document.addEventListener('click',e=>{
   else if(g('exdl'))exportDl();
   else if(g('exfile'))exportFile();
   else if(el=g('imp'))impClick(el);
+  else if(el=g('nt'))ntClick(el);
 });
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(d&&(d.ntk!==undefined||d.ntstop!==undefined||d.ntp!==undefined||d.nttr!==undefined||d.ntd!==undefined)){ntChange(t);return}
   if(t.id==='dimp'){dataImport(t.files[0]);t.value=''}
   else if(t.id==='impfile'){const fs=[...t.files];t.value='';impFiles(fs)}
   else if(d.impedit)impEdit(t);
@@ -739,7 +770,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.id==='addin'){if(e.key==='Enter')addTask(e.target.dataset.addfor,e.target.value);if(e.key==='Escape'){S.adding=null;render(false)}return}
   if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.key==='Escape'&&S.tab==='projects'&&S.proj){S.proj=null;render()}
-  const i='123456'.indexOf(e.key);if(i>-1){S.tab=TABS[i][0];render()}});
+  const i='1234567'.indexOf(e.key);if(i>-1){S.tab=TABS[i][0];render()}});
 let dragId=null;
 document.addEventListener('dragstart',e=>{const c=e.target.closest('[data-drag]');if(c){dragId=+c.dataset.drag;c.classList.add('drag')}});
 document.addEventListener('dragend',()=>$$('.drag,.over').forEach(x=>x.classList.remove('drag','over')));
@@ -1407,5 +1438,269 @@ document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('
 document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#impdrop');if(d)d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#impdrop');if(d&&e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();d.classList.remove('over');impFiles(e.dataTransfer.files)}});
 /*END-IMP-UI*/
-initStorage().then(()=>load());
+/*NT-ENGINE*/
+/* Notification engine: pure functions, no page or network access. Every number below is only a DEFAULT; the Notifications tab can override each one. */
+const NT=(()=>{
+const LV=['crit','high','med','low'];
+const EM={crit:'🔴',high:'🟠',med:'🟡',low:'⚪'};
+const DEF={
+ 'g.on':true,'g.tick':1,'g.minGap':15,'g.maxHour':6,'g.maxDay':24,'g.burst':3,
+ 'g.quiet':true,'g.qFrom':'22:00','g.qTo':'08:00','g.qMode':'digest','g.lateH':6,
+ 'g.orderLast':true,'g.titleMax':60,'g.bodyMax':140,'g.hideNames':false,'g.project':true,'g.emoji':true,'g.clickTab':'overview',
+ 'g.snoozeA':60,'g.snoozeB':'18:00','g.snoozeC':'09:00',
+ 'crit.name':'Critical','crit.on':true,'crit.min':85,'crit.mode':'each','crit.every':120,'crit.maxDay':8,'crit.from':'08:00','crit.to':'22:00','crit.at':'09:00','crit.days':'daily','crit.wd':1,'crit.top':5,'crit.sticky':true,'crit.quiet':true,'crit.silent':false,
+ 'high.name':'High','high.on':true,'high.min':65,'high.mode':'each','high.every':240,'high.maxDay':3,'high.from':'08:00','high.to':'21:00','high.at':'09:00','high.days':'daily','high.wd':1,'high.top':5,'high.sticky':false,'high.quiet':true,'high.silent':false,
+ 'med.name':'Medium','med.on':true,'med.min':40,'med.mode':'digest','med.every':480,'med.maxDay':2,'med.from':'08:00','med.to':'21:00','med.at':'09:00','med.days':'daily','med.wd':1,'med.top':5,'med.sticky':false,'med.quiet':true,'med.silent':false,
+ 'low.name':'Low','low.on':true,'low.min':0,'low.mode':'digest','low.every':1440,'low.maxDay':1,'low.from':'08:00','low.to':'21:00','low.at':'09:00','low.days':'weekly','low.wd':1,'low.top':5,'low.sticky':false,'low.quiet':true,'low.silent':true,
+ 's.on':false,'s.every':5,'s.from':0,'s.to':24,'s.quota':500000,'s.days':30,
+ 'd.name':'This device','d.min':'low'
+};
+const mk=ov=>k=>(ov&&Object.prototype.hasOwnProperty.call(ov,k))?ov[k]:DEF[k];
+const isCustom=(ov,k)=>!!ov&&Object.prototype.hasOwnProperty.call(ov,k)&&JSON.stringify(ov[k])!==JSON.stringify(DEF[k]);
+/* set a value; a value equal to the default goes back to Auto */
+const setOv=(ov,k,v)=>{const o={...(ov||{})};if(JSON.stringify(v)===JSON.stringify(DEF[k]))delete o[k];else o[k]=v;return o};
+const hm=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(s||''));return m?Math.min(1439,(+m[1])*60+(+m[2])):0};
+const inWin=(n,a,b)=>a===b?true:a<b?(n>=a&&n<b):(n>=a||n<b);
+/* wall-clock parts; off = minutes from UTC to local (tests pass 0), otherwise the machine's own zone */
+function parts(now,off){if(off==null){const d=new Date(now);return{h:d.getHours(),mi:d.getMinutes(),wd:d.getDay()||7}}const d=new Date(now+off*6e4);return{h:d.getUTCHours(),mi:d.getUTCMinutes(),wd:d.getUTCDay()||7}}
+function atTs(now,s,off){const m=hm(s);if(off==null){const d=new Date(now);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(m/60),m%60).getTime()}
+ const d=new Date(now+off*6e4);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),Math.floor(m/60),m%60)-off*6e4}
+const cut=(s,n)=>{s=String(s==null?'':s);n=+n;return n>0&&s.length>n?s.slice(0,n-1).trimEnd()+'…':s};
+
+function fmt(i,S,o){
+ const L=i.L,nm=S(L+'.name'),em=S('g.emoji')?EM[L]+' ':'',hide=S('g.hideNames');let title,body;
+ if(i.kind==='one'){const p=o.proj(i.x);
+  title=hide?em+nm+' task':em+cut(i.x.text,S('g.titleMax'));
+  body=hide?'Open the dashboard to see it.':cut((S('g.project')&&p?p+' · ':'')+'Urgency '+Math.round(i.v)+' · '+(i.x.status==='part'?'in progress ('+(i.x.progress==null?50:i.x.progress)+'%)':'to do'),S('g.bodyMax'))}
+ else{const n=i.items.length,top=Math.max(1,+S(L+'.top')||5);
+  title=em+n+' '+(i.kind==='burst'?'tasks need attention':nm+' task'+(n===1?'':'s'));
+  body=hide?'Open the dashboard to see them.':cut(i.items.slice(0,top).map(z=>'• '+cut(z.x.text,S('g.titleMax'))).join('\n')+(n>top?'\n+ '+(n-top)+' more':''),S('g.bodyMax')*2)}
+ return{tag:i.kind==='one'?'t'+i.x.id:i.kind+'-'+L,title,body,level:L,sticky:!!S(L+'.sticky'),silent:!!S(L+'.silent'),ids:i.ids,kind:i.kind,tab:S('g.clickTab')}}
+
+/* o = {tasks, now, st, S, cfg:{tasks:{id:{mute,until,every}},proj:{name:1},stopUntil}, urg(x)->0..100, proj(x)->project name, off}
+   st is the mutable state {sent:{id:[ms]},log:[ms],dig:{level:ms},any:ms}. Returns the notifications to show now, and updates st. */
+function tick(o){
+ const S=o.S,now=o.now,st=o.st,cfg=o.cfg||{},out=[];
+ st.sent=st.sent||{};st.log=st.log||[];st.dig=st.dig||{};st.any=st.any||0;
+ for(const id in st.sent){st.sent[id]=st.sent[id].filter(t=>now-t<864e5);if(!st.sent[id].length)delete st.sent[id]}
+ st.log=st.log.filter(t=>now-t<864e5);
+ if(!S('g.on')||now<(cfg.stopUntil||0))return out;
+ const P=parts(now,o.off),nm=P.h*60+P.mi,wd=P.wd;
+ const quiet=S('g.quiet')&&inWin(nm,hm(S('g.qFrom')),hm(S('g.qTo')));
+ const lv=LV.map(id=>({id,min:+S(id+'.min')})).sort((a,b)=>b.min-a.min);
+ const lvOf=v=>{for(const l of lv)if(v>=l.min)return l.id;return lv[lv.length-1].id};
+ const rk={};lv.forEach((l,i)=>rk[l.id]=i);
+ const lim=rk[S('d.min')]==null?lv.length-1:rk[S('d.min')];
+ const each=[],dg={};
+ for(const x of o.tasks){
+  if(x.deleted||x.status==='done')continue;
+  const tc=(cfg.tasks||{})[x.id]||{};
+  if(tc.mute||(tc.until&&tc.until>now))continue;
+  if(cfg.proj&&cfg.proj[o.proj(x)])continue;
+  const v=o.urg(x),L=lvOf(v);
+  if(!S(L+'.on')||rk[L]>lim)continue;
+  if(S(L+'.mode')==='digest'&&!tc.every){(dg[L]=dg[L]||[]).push({x,v});continue}
+  const arr=st.sent[x.id]||[],last=arr.length?arr[arr.length-1]:0,every=+(tc.every||S(L+'.every'));
+  if(!inWin(nm,hm(S(L+'.from')),hm(S(L+'.to'))))continue;
+  if(arr.length>=+S(L+'.maxDay'))continue;
+  if(last&&now-last<every*6e4)continue;
+  each.push({x,v,L});
+ }
+ if(quiet){const keep=[];each.forEach(i=>{if(S(i.L+'.quiet')===false)keep.push(i);else if(S('g.qMode')==='drop')(st.sent[i.x.id]=st.sent[i.x.id]||[]).push(now)});each.length=0;keep.forEach(i=>each.push(i));
+  for(const L of LV)if(S(L+'.quiet')!==false)delete dg[L]}
+ const items=[];
+ each.sort((a,b)=>b.v-a.v);
+ if(+S('g.burst')>=2&&each.length>=+S('g.burst'))items.push({kind:'burst',L:each[0].L,items:each,ids:each.map(i=>i.x.id),top:each[0].v});
+ else each.forEach(i=>items.push({kind:'one',L:i.L,v:i.v,x:i.x,ids:[i.x.id],top:i.v}));
+ for(const L of LV){if(!dg[L]||!dg[L].length)continue;
+  const ts=atTs(now,S(L+'.at'),o.off),days=S(L+'.days');
+  const dayOk=days==='daily'||(days==='weekdays'&&wd<=5)||(days==='weekly'&&wd===+S(L+'.wd'));
+  if(!dayOk||now<ts||now-ts>+S('g.lateH')*36e5||(st.dig[L]||0)>=ts)continue;
+  const its=dg[L].sort((a,b)=>b.v-a.v);items.push({kind:'digest',L,ts,items:its,ids:its.map(z=>z.x.id),top:its[0].v})}
+ if(!items.length)return out;
+ if(st.any&&now-st.any<+S('g.minGap')*6e4)return out;
+ const room=Math.min(+S('g.maxHour')-st.log.filter(t=>now-t<36e5).length,+S('g.maxDay')-st.log.length);
+ if(room<=0)return out;
+ items.sort((a,b)=>b.top-a.top);
+ for(const i of items.slice(0,room)){
+  out.push(fmt(i,S,o));
+  if(i.kind==='digest')st.dig[i.L]=i.ts;else i.ids.forEach(id=>{(st.sent[id]=st.sent[id]||[]).push(now)});
+  st.log.push(now)}
+ st.any=now;
+ if(S('g.orderLast'))out.reverse();
+ return out}
+
+/* what would be sent over the next `hours`, starting from the real state; nothing is really sent or saved */
+function simulate(o,hours,stepMin){
+ const st=JSON.parse(JSON.stringify(o.st||{})),res=[],end=o.now+hours*36e5,step=Math.max(1,stepMin)*6e4;
+ for(let t=o.now;t<=end;t+=step){const r=tick({...o,now:t,st});r.forEach(n=>res.push({t,n}))}
+ return res}
+
+/* how many server calls a month the real-push schedule would use. d = optional draft values {every,from,to,quota} */
+function estimate(S,d){
+ d=d||{};const e=+(d.every!=null?d.every:S('s.every')),a=+(d.from!=null?d.from:S('s.from')),b=+(d.to!=null?d.to:S('s.to')),q=+(d.quota!=null?d.quota:S('s.quota')),dd=+S('s.days');
+ const hrs=Math.max(0,Math.min(24,b>a?b-a:(b===a?24:24-a+b))),perDay=e>0?Math.round(hrs*60/e):0,calls=perDay*dd;
+ return{calls,pct:q>0?calls/q*100:0,perDay,hrs,every:e,quota:q}}
+
+function levelOf(S,v){const lv=LV.map(id=>({id,min:+S(id+'.min')})).sort((x,y)=>y.min-x.min);for(const l of lv)if(v>=l.min)return l.id;return lv[lv.length-1].id}
+return{LV,EM,DEF,mk,isCustom,setOv,hm,inWin,parts,atTs,cut,fmt,tick,simulate,estimate,levelOf}
+})();
+/*END-NT-ENGINE*/
+/*NT-UI*/
+/* Notifications tab. Settings = overrides on top of NT.DEF; only what you change is stored. */
+const NTS={ov:{},cfg:{tasks:{},proj:{},stopUntil:0},st:{},draft:null,find:'',ip:null,open:{},last:0};
+const ntv=k=>NT.mk(NTS.ov)(k);
+const NTLIM={'g.tick':[1,60],'g.minGap':[1,1440],'g.maxHour':[1,60],'g.maxDay':[1,500],'g.burst':[0,50],'g.lateH':[0,24],'g.titleMax':[10,200],'g.bodyMax':[20,500],'g.snoozeA':[1,10080],'s.quota':[1,1e9],'s.from':[0,24],'s.to':[0,24],'s.days':[28,31],'s.every':[1,1440]};
+['crit','high','med','low'].forEach(L=>{NTLIM[L+'.min']=[0,100];NTLIM[L+'.every']=[1,10080];NTLIM[L+'.maxDay']=[1,100];NTLIM[L+'.top']=[1,20];NTLIM[L+'.wd']=[1,7]});
+const NTCOL={crit:'#f87171',high:'#fb923c',med:'#a78bfa',low:'#6b7390'};
+const NTDAYS=[[1,'Monday'],[2,'Tuesday'],[3,'Wednesday'],[4,'Thursday'],[5,'Friday'],[6,'Saturday'],[7,'Sunday']];
+const NTEVERY=[[1,'every minute'],[2,'every 2 minutes'],[3,'every 3 minutes'],[4,'every 4 minutes'],[5,'every 5 minutes'],[6,'every 6 minutes'],[10,'every 10 minutes'],[12,'every 12 minutes'],[15,'every 15 minutes'],[20,'every 20 minutes'],[30,'every 30 minutes'],[60,'every hour'],[120,'every 2 hours'],[180,'every 3 hours'],[240,'every 4 hours'],[360,'every 6 hours'],[720,'every 12 hours'],[1440,'once a day']];
+const ntIsIos=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ntStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+function ntLoadLocal(){try{const j=JSON.parse(localStorage.getItem('nt.settings')||'{}');NTS.ov=j.ov||{};NTS.cfg=Object.assign({tasks:{},proj:{},stopUntil:0},j.cfg||{});NTS.st=JSON.parse(localStorage.getItem('nt.state')||'{}')}catch(e){}}
+function ntSaveLocal(){if(STATIC){try{localStorage.setItem('nt.settings',JSON.stringify({ov:NTS.ov,cfg:NTS.cfg}))}catch(e){}return}
+  clearTimeout(ntSaveLocal.t);ntSaveLocal.t=setTimeout(()=>fetch('/api/notif',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ov:NTS.ov,cfg:NTS.cfg})}).catch(()=>{}),400)}
+/* runs once the page knows whether it is the local tray version or the deployed one (and, when deployed, after sign-in) */
+function ntInit(){if(STATIC){ntLoadLocal();if(S.tab==='notif')render(false)}else fetch('/api/notif').then(r=>r.json()).then(j=>{NTS.ov=j.ov||{};NTS.cfg=Object.assign({tasks:{},proj:{},stopUntil:0},j.cfg||{});if(S.tab==='notif')render(false)}).catch(()=>{})}
+function ntBoot(){
+  const m=/[#&]tab=([a-z]+)/.exec(location.hash||'');if(m&&TABS.some(t=>t[0]===m[1]))S.tab=m[1];
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.port!=='8765')){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open-tab'&&TABS.some(t=>t[0]===e.data.tab)){S.tab=e.data.tab;render()}})}
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();NTS.ip=e;if(S.tab==='notif')render(false)});
+  window.addEventListener('appinstalled',()=>{NTS.ip=null;toast('Installed. Open it from your apps or Start menu.');if(S.tab==='notif')render(false)});
+  setInterval(()=>{const t=Math.max(1,+ntv('g.tick'));if(Date.now()-NTS.last>=t*6e4-1500){NTS.last=Date.now();ntFire()}},15000)}
+
+/* ---- firing (only on the deployed site; the tray app fires for the local list) ---- */
+const ntUrgMap=()=>{const m=new Map();return x=>{let v=m.get(x.id);if(v==null){v=effUrg(x).v;m.set(x.id,v)}return v}};
+function ntShow(n){const o={body:n.body,tag:n.tag,renotify:true,requireInteraction:!!n.sticky,silent:!!n.silent,icon:'icon-192.png',badge:'icon-192.png',data:{tab:n.tab}};
+  const fb=()=>{try{const x=new Notification(n.title,o);x.onclick=()=>{window.focus();if(TABS.some(t=>t[0]===n.tab)){S.tab=n.tab;render()}x.close()}}catch(e){}};
+  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(n.title,o):fb()).catch(fb);else fb()}
+function ntFire(){if(!STATIC||typeof Notification==='undefined'||Notification.permission!=='granted'||!T.length)return;
+  const out=NT.tick({tasks:T,now:Date.now(),st:NTS.st,S:NT.mk(NTS.ov),cfg:NTS.cfg,urg:ntUrgMap(),proj:x=>projOf(x.group),off:null});
+  try{localStorage.setItem('nt.state',JSON.stringify(NTS.st))}catch(e){}
+  out.forEach((n,i)=>setTimeout(()=>ntShow(n),i*800))}
+
+/* ---- settings editing ---- */
+function ntSet(k,raw){const def=NT.DEF[k];let v;
+  if(typeof def==='boolean')v=!!raw;
+  else if(typeof def==='number'){v=parseFloat(raw);if(!isFinite(v))return false;const l=NTLIM[k];if(l)v=Math.max(l[0],Math.min(l[1],v));v=Math.round(v*100)/100}
+  else{v=String(raw).trim();if(typeof def==='string'&&/^\d\d:\d\d$/.test(def)&&!/^\d{1,2}:\d{2}$/.test(v))return false;if(!v&&k!=='d.name')return false}
+  NTS.ov=NT.setOv(NTS.ov,k,v);ntSaveLocal();return true}
+const ntChip=k=>{const c=NT.isCustom(NTS.ov,k);return `<i class="nt-chip${c?' c':''}">${c?'Custom':'Auto'}</i>${c?`<button class="nt-rs" data-nt="rs" data-k="${k}" title="Back to Auto (${esc(String(NT.DEF[k]))})">↺</button>`:'<span class="nt-rsx"></span>'}`};
+function ntF(k,label,kind,o){o=o||{};const v=ntv(k);let inp;
+  if(kind==='bool')inp=`<label class="nt-sw"><input type="checkbox" data-ntk="${k}"${v?' checked':''}><b></b></label>`;
+  else if(kind==='sel')inp=`<select class="nt-in" data-ntk="${k}">${o.opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  else if(kind==='time')inp=`<input class="nt-in" type="time" data-ntk="${k}" value="${esc(v)}">`;
+  else if(kind==='text')inp=`<input class="nt-in w" type="text" maxlength="30" data-ntk="${k}" value="${esc(v)}">`;
+  else{const l=NTLIM[k]||[0,1e9];inp=`<input class="nt-in n" type="number" data-ntk="${k}" value="${esc(v)}" min="${o.min==null?l[0]:o.min}" max="${o.max==null?l[1]:o.max}" step="${o.step||1}">${o.unit?`<span class="nt-u">${o.unit}</span>`:''}`}
+  return `<div class="nt-f"><span class="nt-l">${label}${o.tip?`<small>${o.tip}</small>`:''}</span><span class="nt-c">${inp}${ntChip(k)}</span></div>`}
+const ntFmtSel=(a,b)=>[a,b];
+function ntSum(L){const S_=NT.mk(NTS.ov);if(!S_(L+'.on'))return 'Off';const p=[`urgency ≥ ${S_(L+'.min')}`];
+  p.push(S_(L+'.mode')==='digest'?`digest at ${S_(L+'.at')} (${S_(L+'.days')==='weekly'?'weekly, '+NTDAYS[S_(L+'.wd')-1][1]:S_(L+'.days')})`:`each task, repeats every ${S_(L+'.every')>=60&&S_(L+'.every')%60===0?S_(L+'.every')/60+' h':S_(L+'.every')+' min'}, max ${S_(L+'.maxDay')}/day`);
+  if(S_(L+'.sticky'))p.push('stays until dismissed');if(S_(L+'.silent'))p.push('silent');return p.join(' · ')}
+function ntLevel(L){const S_=NT.mk(NTS.ov),open=!!NTS.open[L],nm=S_(L+'.name');
+  const body=open?`<div class="nt-lvb">
+    ${ntF(L+'.on','Send these','bool')}${ntF(L+'.name','Name','text')}
+    ${ntF(L+'.min','Starts at urgency','num',{unit:'/ 100',tip:'Tasks at or above this (and below the next level up) belong here.'})}
+    ${ntF(L+'.mode','How they arrive','sel',{opts:[['each','Each task on its own'],['digest','Bundled into one digest']]})}
+    ${S_(L+'.mode')==='each'?`${ntF(L+'.every','Repeat every','num',{unit:'min',tip:'Until the task is done, snoozed or muted.'})}${ntF(L+'.maxDay','Most per task per day','num')}`:`${ntF(L+'.at','Digest time','time')}${ntF(L+'.days','On','sel',{opts:[['daily','Every day'],['weekdays','Weekdays only'],['weekly','Once a week']]})}${S_(L+'.days')==='weekly'?ntF(L+'.wd','Weekly on','sel',{opts:NTDAYS}):''}${ntF(L+'.top','Tasks listed','num',{tip:'The rest show as “+ N more”.'})}`}
+    ${ntF(L+'.from','Only from','time')}${ntF(L+'.to','Only until','time')}
+    ${ntF(L+'.sticky','Stay on screen until dismissed','bool')}${ntF(L+'.silent','No sound','bool')}${ntF(L+'.quiet','Respect quiet hours','bool')}</div>`:'';
+  return `<div class="nt-lv"><button class="nt-lh" data-nt="lv" data-k="${L}"><span class="nt-dot" style="background:${NTCOL[L]}"></span><b>${esc(nm)}</b><span class="nt-sm">${esc(ntSum(L))}</span><span class="nt-ar">${open?'▾':'▸'}</span></button>${body}</div>`}
+
+/* ---- usage estimate for real push (Phase 2), draft until Apply ---- */
+function ntDraft(){if(!NTS.draft)NTS.draft={every:+ntv('s.every'),from:+ntv('s.from'),to:+ntv('s.to'),quota:+ntv('s.quota')};return NTS.draft}
+function ntEstHtml(){const S_=NT.mk(NTS.ov),d=ntDraft(),e=NT.estimate(S_,d),cur=NT.estimate(S_),dirty=['every','from','to','quota'].some(k=>+d[k]!==+S_('s.'+k));
+  const p=x=>x<10?x.toFixed(2):x.toFixed(1),cls=e.pct>100?'bad':e.pct>80?'warn':'';
+  return `<span class="${cls}">≈ <b>${e.calls.toLocaleString()}</b> calls a month · <b>${p(e.pct)}%</b> of the ${e.quota.toLocaleString()} free allowance</span>`+(dirty?` <span class="nt-dr">draft (saved: ${cur.calls.toLocaleString()} · ${p(cur.pct)}%)</span>`:'')}
+function ntPush(){const S_=NT.mk(NTS.ov),d=ntDraft(),dirty=['every','from','to','quota'].some(k=>+d[k]!==+S_('s.'+k));
+  return `<div class="nt-push"><div class="nt-pt">Real push when everything is closed <span>(Phase 2 — nothing here is used yet)</span></div>
+   <div class="nt-row"><label>Check <select class="nt-in" data-ntd="every">${NTEVERY.map(([a,b])=>`<option value="${a}"${+d.every===a?' selected':''}>${b}</option>`).join('')}</select></label>
+   <label>between <input class="nt-in n" type="number" min="0" max="24" data-ntd="from" value="${d.from}"> and <input class="nt-in n" type="number" min="0" max="24" data-ntd="to" value="${d.to}"> o'clock (UTC)</label>
+   <label>free allowance <input class="nt-in w2" type="number" min="1" data-ntd="quota" value="${d.quota}"> calls/month</label></div>
+   <div class="nt-est" id="nt-est">${ntEstHtml()}</div>
+   <div class="nt-row"><button class="btn" data-nt="dapply"${dirty?'':' disabled'}>Apply</button><button class="btn" data-nt="ddiscard"${dirty?'':' disabled'}>Discard</button>${ntChip('s.every')}<span class="nt-sm">Shown as estimated until Apply. Server times are UTC, so daylight saving shifts them by an hour.</span></div></div>`}
+
+/* ---- 24 hour preview ---- */
+function ntPreview(){const now=Date.now(),res=NT.simulate({tasks:T,now,st:JSON.parse(JSON.stringify(NTS.st||{})),S:NT.mk(NTS.ov),cfg:NTS.cfg,urg:ntUrgMap(),proj:x=>projOf(x.group),off:null},24,Math.max(1,Math.min(15,+ntv('g.tick')||1)));
+  const by=new Array(24).fill(0),h0=new Date(now).getHours();res.forEach(r=>{by[Math.min(23,Math.floor((r.t-now)/36e5))]++});const mx=Math.max(1,...by);
+  const gap=+ntv('g.minGap'),worst=Math.min(+ntv('g.maxHour'),Math.floor(60/gap)+1);
+  const warn=gap<5?`<p class="nt-w">Gaps under 5 minutes can feel like spam: up to ${worst} an hour.</p>`:'';
+  const rows=res.slice(0,60).map(r=>{const d=new Date(r.t),same=d.getDate()===new Date(now).getDate();return `<div class="nt-pr"><span class="nt-t">${same?'':'tmrw '}${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span><span class="nt-dot" style="background:${NTCOL[r.n.level]}"></span><span class="nt-tt">${esc(r.n.title)}</span><i class="nt-k">${r.n.kind==='one'?'task':r.n.kind}${r.n.silent?' · silent':''}${r.n.sticky?' · sticky':''}</i></div>`}).join('');
+  return `${warn}<div class="nt-bars">${by.map((n,i)=>`<i title="${String((h0+i)%24).padStart(2,'0')}:00 — ${n}" style="height:${Math.round(4+n/mx*44)}px;opacity:${n?1:.25}"></i>`).join('')}</div>
+   <p class="nt-sm" style="margin:6px 0 10px"><b>${res.length}</b> notification${res.length===1?'':'s'} in the next 24 hours${res.length>60?' (first 60 shown)':''}, with today's tasks and your current settings. Nothing is sent by this preview.</p>${rows||'<p class="nt-sm">Nothing would be sent.</p>'}`}
+
+/* ---- the tab ---- */
+function vNotif(){const S_=NT.mk(NTS.ov),perm=typeof Notification==='undefined'?'unsupported':Notification.permission,stop=NTS.cfg.stopUntil||0,stopped=stop>Date.now();
+  const projs=[...new Set(T.filter(x=>!x.deleted).map(x=>projOf(x.group)))].sort(),q=(NTS.find||'').trim().toLowerCase();
+  const perStatus=!STATIC?'<p class="nt-sm">Windows notifications come from the tray app, using these same settings. Keep the tray icon running.</p>'
+   :perm==='granted'?'<p class="nt-ok">Notifications are allowed in this browser.</p>':perm==='denied'?'<p class="nt-w">This browser is blocking notifications for this site. Click the padlock in the address bar and allow them, then reload.</p>':perm==='unsupported'?`<p class="nt-w">This browser can’t show notifications here.${ntIsIos()&&!ntStandalone()?' On iPhone and iPad, add this site to your Home Screen first (below), then open it from there.':''}</p>`:`<p class="nt-sm">Not allowed yet.</p><button class="btn pri" data-nt="allow">Allow notifications</button>`;
+  const inst=!STATIC?'':ntStandalone()?'<p class="nt-ok">You’re using the installed app.</p>':NTS.ip?'<button class="btn pri" data-nt="install">Install as an app</button>':ntIsIos()?'<p class="nt-sm"><b>iPhone / iPad (iOS 16.4 or later):</b> tap Share, then “Add to Home Screen”, then open it from your Home Screen.</p>':'<p class="nt-sm">Use your browser’s install option (address bar icon or menu → “Install” / “Add to Home Screen”). Chrome/Edge show a button here when it’s available.</p>';
+  const finds=q?T.filter(x=>!x.deleted&&x.status!=='done'&&x.text.toLowerCase().includes(q)).slice(0,8):[];
+  const tcfg=id=>NTS.cfg.tasks[id]||{};
+  const findRow=x=>{const c=tcfg(x.id),snz=c.until>Date.now();return `<div class="nt-tr"><span class="nt-tt">${esc(x.text)}</span><span class="nt-sm">${esc(projOf(x.group))}</span><button class="btn" data-nt="tmute" data-id="${x.id}">${c.mute?'Unmute':'Mute'}</button><button class="btn" data-nt="tsnz" data-id="${x.id}">${snz?'Clear snooze':'Snooze 1 day'}</button><label class="nt-sm">repeat <input class="nt-in n" type="number" min="1" max="10080" placeholder="auto" data-nttr="${x.id}" value="${c.every||''}"> min</label></div>`};
+  const muted=T.filter(x=>!x.deleted&&(tcfg(x.id).mute||tcfg(x.id).until>Date.now()||tcfg(x.id).every));
+  return `<div class="nt">
+   <div class="nt-grid">
+   <div class="card"><h3>Status</h3>
+     <div class="nt-f"><span class="nt-l">Notifications on<small>Master switch</small></span><span class="nt-c"><label class="nt-sw"><input type="checkbox" data-ntk="g.on"${S_('g.on')?' checked':''}><b></b></label>${ntChip('g.on')}</span></div>
+     <div class="nt-f"><span class="nt-l">Pause everything<small>${stopped?'Paused until '+new Date(stop).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):'Not paused'}</small></span><span class="nt-c"><select class="nt-in" data-ntstop="1"><option value="">Choose…</option><option value="60">for 1 hour</option><option value="240">for 4 hours</option><option value="tomorrow">until tomorrow ${esc(S_('g.snoozeC'))}</option><option value="forever">until I turn it back on</option>${stopped?'<option value="0">Resume now</option>':''}</select></span></div>
+     <div class="nt-blk">${perStatus}<div class="nt-row"><button class="btn" data-nt="test">Send me a test</button><button class="btn" data-nt="resetall">Reset everything to Auto</button></div></div>
+     ${inst?`<div class="nt-blk"><h4>Install</h4>${inst}</div>`:''}
+   </div>
+   <div class="card"><h3>This device</h3>
+     ${ntF('d.name','Device name','text',{tip:'Just a label, for when you use several devices.'})}
+     ${ntF('d.min','Show on this device','sel',{opts:[['low','Everything'],['med','Medium and above'],['high','High and above'],['crit','Only Critical']],tip:'Your phone can be stricter than your laptop.'})}
+     ${ntF('g.tick','Check for new alerts every','num',{unit:'min',tip:'While this page or the tray is running.'})}
+     ${ntF('g.clickTab','Clicking a notification opens','sel',{opts:TABS.map(t=>[t[0],t[1]])})}
+   </div></div>
+   <div class="card"><h3>Levels <small class="nt-sm">urgency 0–100 decides the level · tap one to edit</small></h3>${NT.LV.map(ntLevel).join('')}</div>
+   <div class="nt-grid">
+   <div class="card"><h3>Limits &amp; quiet hours</h3>
+     ${ntF('g.minGap','Minimum gap between any two','num',{unit:'min'})}${ntF('g.maxHour','Most per hour','num')}${ntF('g.maxDay','Most per day','num')}
+     ${ntF('g.burst','Bundle this many at once into one','num',{tip:'0 or 1 turns bundling off.'})}
+     ${ntF('g.quiet','Quiet hours','bool')}${ntF('g.qFrom','From','time')}${ntF('g.qTo','Until','time')}
+     ${ntF('g.qMode','What happens to alerts held back','sel',{opts:[['digest','Send in the morning'],['drop','Skip them']]})}
+     ${ntF('g.lateH','Send a missed digest up to','num',{unit:'h late'})}
+   </div>
+   <div class="card"><h3>How they look</h3>
+     ${ntF('g.orderLast','Most urgent arrives last','bool',{tip:'So it sits on top of the stack.'})}
+     ${ntF('g.emoji','Coloured dot in the title','bool')}${ntF('g.project','Show the project','bool')}${ntF('g.hideNames','Hide task names','bool',{tip:'For shared screens.'})}
+     ${ntF('g.titleMax','Title length','num',{unit:'chars'})}${ntF('g.bodyMax','Message length','num',{unit:'chars'})}
+     ${ntF('g.snoozeA','Quick snooze','num',{unit:'min'})}${ntF('g.snoozeB','Snooze until tonight','time')}${ntF('g.snoozeC','Snooze until tomorrow','time')}
+   </div></div>
+   <div class="card"><h3>Mute or tune one project or task</h3>
+     <div class="nt-chips">${projs.map(p=>`<label class="nt-pc"><input type="checkbox" data-ntp="${esc(p)}"${NTS.cfg.proj[p]?' checked':''}><span>${esc(p)}</span></label>`).join('')||'<span class="nt-sm">No projects yet.</span>'}</div>
+     <p class="nt-sm" style="margin:6px 0 10px">Ticked projects are muted.</p>
+     <input class="nt-in w2" type="search" placeholder="Find a task to mute, snooze or repeat differently…" data-ntfind="1" value="${esc(NTS.find||'')}">
+     <div id="nt-finds">${finds.map(findRow).join('')}</div>
+     ${muted.length?`<h4 style="margin:14px 0 6px">Tuned tasks</h4>${muted.map(findRow).join('')}`:''}
+   </div>
+   <div class="card"><h3>Next 24 hours <small class="nt-sm">live preview</small></h3><div id="nt-prev">${ntPreview()}</div></div>
+   <div class="card nt-grey"><h3>Server side</h3>${ntPush()}</div>
+  </div>`}
+
+/* ---- events ---- */
+function ntClick(el){const a=el.dataset.nt,k=el.dataset.k,id=el.dataset.id&&+el.dataset.id;
+  if(a==='rs'){NTS.ov=NT.setOv(NTS.ov,k,NT.DEF[k]);ntSaveLocal();render(false)}
+  else if(a==='lv'){NTS.open[k]=!NTS.open[k];render(false)}
+  else if(a==='allow'){Notification.requestPermission().then(()=>{render(false);if(Notification.permission==='granted')ntShow({title:'🔔 Notifications are on',body:'You’ll get alerts for urgent tasks. Adjust everything in this tab.',tag:'nt-on',tab:'notif'})})}
+  else if(a==='install'&&NTS.ip){NTS.ip.prompt();NTS.ip.userChoice.finally(()=>{NTS.ip=null;render(false)})}
+  else if(a==='test'){if(STATIC){if(typeof Notification!=='undefined'&&Notification.permission==='granted')ntShow({title:'🔴 Test: a Critical task',body:'This is how a notification looks with your settings. Click it to open the dashboard.',tag:'nt-test',level:'crit',sticky:false,tab:ntv('g.clickTab')});else toast('Allow notifications first.')}else fetch('/api/notif/test',{method:'POST'}).then(()=>toast('Sent to Windows. Check the corner of your screen.')).catch(()=>toast('The tray app isn’t responding.'))}
+  else if(a==='resetall'){const old={ov:NTS.ov,cfg:NTS.cfg};NTS.ov={};ntSaveLocal();render(false);toast('Everything is back to Auto.',()=>{NTS.ov=old.ov;ntSaveLocal();render(false)})}
+  else if(a==='tmute'||a==='tsnz'){const c=Object.assign({},NTS.cfg.tasks[id]||{});if(a==='tmute')c.mute=!c.mute;else c.until=c.until>Date.now()?0:Date.now()+864e5;ntTask(id,c);render(false)}
+  else if(a==='dapply'){const d=NTS.draft;['every','from','to','quota'].forEach(x=>ntSet('s.'+x,d[x]));NTS.draft=null;render(false);toast('Saved. Used once real push is switched on.')}
+  else if(a==='ddiscard'){NTS.draft=null;render(false)}}
+function ntTask(id,c){if(!c.mute&&!(c.until>Date.now())&&!c.every)delete NTS.cfg.tasks[id];else NTS.cfg.tasks[id]=c;ntSaveLocal()}
+function ntChange(t){const d=t.dataset;
+  if(d.ntk!==undefined){const ok=ntSet(d.ntk,t.type==='checkbox'?t.checked:t.value);if(!ok)toast('That value isn’t allowed, so it was left as it was.');render(false)}
+  else if(d.ntstop!==undefined&&t.value!==''){const v=t.value,n=new Date();NTS.cfg.stopUntil=v==='0'?0:v==='forever'?Date.now()+3650*864e5:v==='tomorrow'?(()=>{const m=NT.hm(ntv('g.snoozeC'));const x=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,Math.floor(m/60),m%60);return x.getTime()})():Date.now()+(+v)*6e4;ntSaveLocal();render(false)}
+  else if(d.ntp!==undefined){if(t.checked)NTS.cfg.proj[d.ntp]=1;else delete NTS.cfg.proj[d.ntp];ntSaveLocal();render(false)}
+  else if(d.nttr!==undefined){const id=+d.nttr,c=Object.assign({},NTS.cfg.tasks[id]||{}),v=parseInt(t.value,10);if(v>0)c.every=Math.min(10080,v);else delete c.every;ntTask(id,c);render(false)}
+  else if(d.ntd!==undefined){const dr=ntDraft(),v=parseFloat(t.value);if(isFinite(v)){const l=NTLIM['s.'+d.ntd];dr[d.ntd]=l?Math.max(l[0],Math.min(l[1],v)):v}render(false)}}
+document.addEventListener('input',e=>{const t=e.target,d=t&&t.dataset;if(!d)return;
+  if(d.ntd!==undefined){const dr=ntDraft(),v=parseFloat(t.value);if(isFinite(v)){dr[d.ntd]=v;const el=document.getElementById('nt-est');if(el)el.innerHTML=ntEstHtml()}}
+  else if(d.ntfind!==undefined){NTS.find=t.value;const q=t.value.trim().toLowerCase(),el=document.getElementById('nt-finds');if(el){const fs=q?T.filter(x=>!x.deleted&&x.status!=='done'&&x.text.toLowerCase().includes(q)).slice(0,8):[];el.innerHTML=fs.map(x=>{const c=NTS.cfg.tasks[x.id]||{},snz=c.until>Date.now();return `<div class="nt-tr"><span class="nt-tt">${esc(x.text)}</span><span class="nt-sm">${esc(projOf(x.group))}</span><button class="btn" data-nt="tmute" data-id="${x.id}">${c.mute?'Unmute':'Mute'}</button><button class="btn" data-nt="tsnz" data-id="${x.id}">${snz?'Clear snooze':'Snooze 1 day'}</button><label class="nt-sm">repeat <input class="nt-in n" type="number" min="1" max="10080" placeholder="auto" data-nttr="${x.id}" value="${c.every||''}"> min</label></div>`}).join('')}}});
+/*END-NT-UI*/
+ntBoot();
+initStorage().then(()=>{ntInit();load()});
 </script></body></html>

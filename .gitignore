@@ -13,3 +13,5 @@ pull.log
 default.local.json
 *.local.sql
 config.local.json
+notif.local.json
+notif-state.local.json

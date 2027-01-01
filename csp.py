@@ -9,7 +9,7 @@ H=os.path.dirname(os.path.abspath(__file__));P=os.path.join(H,"index.html")
 SUPABASE="https://vtivmamvsjmpqritbfzw.supabase.co"
 
 def policy(digest):
-    return ("default-src 'none'; script-src 'sha256-%s'; style-src 'unsafe-inline'; img-src data: blob:; "
+    return ("default-src 'none'; script-src 'sha256-%s'; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; "
             "connect-src 'self' %s; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" % (digest,SUPABASE))
 
 def main():

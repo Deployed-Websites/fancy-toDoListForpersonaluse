@@ -1,9 +1,10 @@
 import os,sys,time,shutil,threading,subprocess,webbrowser,pystray
 from PIL import Image,ImageDraw
 import server
+import notifier
 HERE=os.path.dirname(os.path.abspath(__file__));PORT=8765;URL=f"http://127.0.0.1:{PORT}"
 AUTO="--autostart" in sys.argv;DELAY=90
-srv=None;win=None;quitting=[False]
+srv=None;win=None;quitting=[False];nfy=notifier.Notifier(URL)
 def pull(i=None,m=None):
     """Fast-forward this folder to GitHub (so edits saved from the deployed site do not leave us behind). Never merges or overwrites."""
     if not os.path.isdir(os.path.join(HERE,".git")):return "no git repo"
@@ -56,10 +57,12 @@ tray=pystray.Icon("tasks",icon(False),"Task Dashboard",pystray.Menu(
     pystray.MenuItem("Start server",start,enabled=lambda i:not running()),
     pystray.MenuItem("Stop server",stop,enabled=lambda i:running()),
     pystray.Menu.SEPARATOR,
+    pystray.MenuItem("Send test notification",lambda i,m:threading.Thread(target=nfy.test,daemon=True).start()),
     pystray.MenuItem("Pull latest from GitHub",lambda i,m:threading.Thread(target=pull,daemon=True).start()),
     pystray.MenuItem("Quit",quit_)))
 def setup(i):
     i.visible=True
+    nfy.fallback=lambda m,t:i.notify(m,t);server.on_test=nfy.test;nfy.start()
     def go():
         pull()   # catch up with edits made on the deployed site (fast-forward only)
         if AUTO:  # login start: wait 90s for the system to settle

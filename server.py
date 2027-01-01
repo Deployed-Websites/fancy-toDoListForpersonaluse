@@ -1,5 +1,5 @@
 import json,os,time,shutil,threading,http.server,socketserver
-H=os.path.dirname(os.path.abspath(__file__));SEED=os.path.join(H,"tasks.json");F=os.path.join(H,"tasks.local.json");HF=os.path.join(H,"history.json");NF=os.path.join(H,"notes.json");BD=os.path.join(H,"backups");DF=os.path.join(H,"default.local.json");CF=os.path.join(H,"config.local.json");L=threading.Lock();RETAIN=7*86400  # deleted tasks are removed for good after 7 days
+H=os.path.dirname(os.path.abspath(__file__));SEED=os.path.join(H,"tasks.json");F=os.path.join(H,"tasks.local.json");HF=os.path.join(H,"history.json");NF=os.path.join(H,"notes.json");BD=os.path.join(H,"backups");DF=os.path.join(H,"default.local.json");CF=os.path.join(H,"config.local.json");NOF=os.path.join(H,"notif.local.json");on_test=None;L=threading.Lock();RETAIN=7*86400  # deleted tasks are removed for good after 7 days
 def _load(p,d):
     try:
         with open(p,encoding="utf-8") as f:return json.load(f)
@@ -64,6 +64,7 @@ class Q(http.server.BaseHTTPRequestHandler):
             if s.path.startswith("/api/default"):return s._j(_load(DF,{}))
             if s.path.startswith("/api/config"):return s._j(_load(CF,{}))   # personal project text lives here, not in the public page
             if s.path.startswith("/api/history"):return s._j(_load(HF,[]))
+            if s.path.startswith("/api/notif"):return s._j(_load(NOF,{}))   # notification settings from the Notifications tab
             if s.path.startswith("/api/notes"):return s._j(_load(NF,{}))
             if s.path.startswith("/api/backups"):return s._j(_backups())
         s._send(open(os.path.join(H,"index.html"),"rb").read().replace(b"\r\n",b"\n"),"text/html; charset=utf-8")
@@ -76,6 +77,13 @@ class Q(http.server.BaseHTTPRequestHandler):
             except Exception as e:return s._j({"error":str(e)},500)
             return s._send(b,"application/vnd.openxmlformats-officedocument.wordprocessingml.document" if fmt=="docx" else "application/pdf")
         with L:
+            if s.path.startswith("/api/notif/test"):
+                cb=on_test
+                if cb:threading.Thread(target=cb,daemon=True).start()
+                return s._j({"ok":1 if cb else 0})
+            if s.path.startswith("/api/notif"):
+                if not isinstance(d.get("ov"),dict) or not isinstance(d.get("cfg"),dict) or len(json.dumps(d))>200000:return s._j({"ok":0},400)
+                _save(NOF,{"ov":d["ov"],"cfg":d["cfg"]});return s._j({"ok":1})
             if s.path.startswith("/api/notes"):
                 n=_load(NF,{})
                 if d.get("text","").strip():n[d["key"]]=d["text"]
