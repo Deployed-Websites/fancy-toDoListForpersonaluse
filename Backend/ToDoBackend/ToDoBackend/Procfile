@@ -1,1 +1,0 @@
-web: gunicorn ToDoBackend.wsgi --log-file -

@@ -1,2 +1,11 @@
-node_modules
+# personal data lives locally (JSON storage) and is not committed
+tasks.json
+history.json
+notes.json
+backups/
+profile/
+*.tmp
+__pycache__/
+*.pyc
 .env
+node_modules
