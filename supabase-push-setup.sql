@@ -21,7 +21,10 @@ create table if not exists public.push_subs (
   device text,
   min_level text not null default 'low' check (min_level in ('low','med','high','crit')),
   created timestamptz not null default now(),
-  last_ok timestamptz);
+  last_ok timestamptz,
+  muted jsonb not null default '[]'::jsonb);
+-- for installs made before per-device project hiding existed (safe to run again)
+alter table public.push_subs add column if not exists muted jsonb not null default '[]'::jsonb;
 create table if not exists public.push_state (
   user_id uuid primary key references auth.users(id) on delete cascade,
   st jsonb not null default '{}'::jsonb,

@@ -15,7 +15,7 @@ const DEF={
  'med.name':'Medium','med.on':true,'med.min':40,'med.mode':'digest','med.every':480,'med.maxDay':2,'med.from':'08:00','med.to':'21:00','med.at':'09:00','med.days':'daily','med.wd':1,'med.top':5,'med.sticky':false,'med.quiet':true,'med.silent':false,
  'low.name':'Low','low.on':true,'low.min':0,'low.mode':'digest','low.every':1440,'low.maxDay':1,'low.from':'08:00','low.to':'21:00','low.at':'09:00','low.days':'weekly','low.wd':1,'low.top':5,'low.sticky':false,'low.quiet':true,'low.silent':true,
  's.on':false,'s.every':5,'s.from':0,'s.to':24,'s.quota':500000,'s.days':30,
- 'd.name':'This device','d.min':'low'
+ 'd.name':'This device','d.min':'low','d.mp':'[]'
 };
 const mk=ov=>k=>(ov&&Object.prototype.hasOwnProperty.call(ov,k))?ov[k]:DEF[k];
 const isCustom=(ov,k)=>!!ov&&Object.prototype.hasOwnProperty.call(ov,k)&&JSON.stringify(ov[k])!==JSON.stringify(DEF[k]);
@@ -41,6 +41,14 @@ function fmt(i,S,o){
 
 /* o = {tasks, now, st, S, cfg:{tasks:{id:{mute,until,every}},proj:{name:1},stopUntil}, urg(x)->0..100, proj(x)->project name, off}
    st is the mutable state {sent:{id:[ms]},log:[ms],dig:{level:ms},any:ms}. Returns the notifications to show now, and updates st. */
+/* projects hidden on one device: a list of project names, as JSON text or an array */
+function mutedList(v){if(Array.isArray(v))return v.map(String);try{const a=JSON.parse(v||'[]');return Array.isArray(a)?a.map(String):[]}catch(e){return[]}}
+/* the notification as one device should see it (muted = that device's hidden projects), or null if nothing is left for it */
+function forDevice(n,muted,S,o){const m=mutedList(muted);if(!m.length||!n.src)return n;
+ const i=n.src,pj=o.proj;if(i.kind==='one')return m.includes(pj(i.x))?null:n;
+ const its=i.items.filter(z=>!m.includes(pj(z.x)));if(!its.length)return null;if(its.length===i.items.length)return n;
+ const z=its[0],j=i.kind==='burst'?(its.length===1?{kind:'one',L:z.L,v:z.v,x:z.x,ids:[z.x.id],top:z.v}:{...i,L:z.L,items:its,ids:its.map(y=>y.x.id),top:z.v}):{...i,items:its,ids:its.map(y=>y.x.id),top:z.v};
+ const r=fmt(j,S,o);Object.defineProperty(r,'src',{value:j,configurable:true});return r}
 function tick(o){
  const S=o.S,now=o.now,st=o.st,cfg=o.cfg||{},out=[];
  st.sent=st.sent||{};st.log=st.log||[];st.dig=st.dig||{};st.any=st.any||0;
@@ -52,13 +60,14 @@ function tick(o){
  const lv=LV.map(id=>({id,min:+S(id+'.min')})).sort((a,b)=>b.min-a.min);
  const lvOf=v=>{for(const l of lv)if(v>=l.min)return l.id;return lv[lv.length-1].id};
  const rk={};lv.forEach((l,i)=>rk[l.id]=i);
- const lim=rk[S('d.min')]==null?lv.length-1:rk[S('d.min')];
+ const lim=rk[S('d.min')]==null?lv.length-1:rk[S('d.min')],dmp=mutedList(S('d.mp'));
  const each=[],dg={};
  for(const x of o.tasks){
   if(x.deleted||x.status==='done')continue;
   const tc=(cfg.tasks||{})[x.id]||{};
   if(tc.mute||(tc.until&&tc.until>now))continue;
   if(cfg.proj&&cfg.proj[o.proj(x)])continue;
+  if(dmp.length&&dmp.includes(o.proj(x)))continue;
   const v=o.urg(x),L=lvOf(v);
   if(!S(L+'.on')||rk[L]>lim)continue;
   if(S(L+'.mode')==='digest'&&!tc.every){(dg[L]=dg[L]||[]).push({x,v});continue}
@@ -85,7 +94,7 @@ function tick(o){
  if(room<=0)return out;
  items.sort((a,b)=>b.top-a.top);
  for(const i of items.slice(0,room)){
-  out.push(fmt(i,S,o));
+  {const n=fmt(i,S,o);Object.defineProperty(n,'src',{value:i,configurable:true});out.push(n)}
   if(i.kind==='digest')st.dig[i.L]=i.ts;else i.ids.forEach(id=>{(st.sent[id]=st.sent[id]||[]).push(now)});
   st.log.push(now)}
  st.any=now;
@@ -113,7 +122,7 @@ function estimate(S,d){
  return{calls,pct:q>0?calls/q*100:0,perDay:pd,hrs,every:e,quota:q,cron:e>0?cron(e,a,b):''}}
 
 function levelOf(S,v){const lv=LV.map(id=>({id,min:+S(id+'.min')})).sort((x,y)=>y.min-x.min);for(const l of lv)if(v>=l.min)return l.id;return lv[lv.length-1].id}
-return{LV,EM,DEF,mk,isCustom,setOv,hm,inWin,parts,atTs,cut,fmt,tick,simulate,estimate,levelOf,cron,perDay,cronHours}
+return{LV,EM,DEF,mk,isCustom,setOv,hm,inWin,parts,atTs,cut,fmt,mutedList,forDevice,tick,simulate,estimate,levelOf,cron,perDay,cronHours}
 })();
 /*END-NT-ENGINE*/
 /*WEBPUSH*/
@@ -195,10 +204,11 @@ async function forUser(uid,subs,now,res){
   const cfg=(set&&set[0]&&set[0].cfg)||{},tz=(set&&set[0]&&set[0].tz)||'UTC';
   const tasks=(tasksRaw||[]).filter(x=>!x.deleted).map(x=>({id:x.id,group:x.grp,text:x.title,status:x.status,progress:x.progress,urgency:x.urgency}));
   const h=helpers(tasks,app&&app[0]&&app[0].config),st=(stt&&stt[0]&&stt[0].st)||{};
-  const out=NT.tick({tasks,now,st,S:NT.mk(ov),cfg,urg:h.urg,proj:h.proj,off:tzOff(tz,now)});
+  const o={tasks,now,st,S:NT.mk(ov),cfg,urg:h.urg,proj:h.proj,off:tzOff(tz,now)},out=NT.tick(o);
   let attempted=0,delivered=0;
   for(const n of out){const rank=ORDER.indexOf(n.level),targets=subs.filter(s=>ORDER.indexOf(s.min_level||'low')>=rank);
-    if(!targets.length)continue;attempted++;delivered+=await deliver(targets,n,res)}
+    if(!targets.length)continue;const grp=new Map();for(const s of targets){const m=NT.mutedList(s.muted),k=JSON.stringify([...m].sort());if(!grp.has(k))grp.set(k,{m,subs:[]});grp.get(k).subs.push(s)}
+      for(const g of grp.values()){const nn=NT.forDevice(n,g.m,o.S,o);if(!nn)continue;attempted++;delivered+=await deliver(g.subs,nn,res)}}
   res.notifications+=out.length;
   if(!(attempted>0&&delivered===0))await db('push_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{user_id:uid,st,updated:new Date(now).toISOString()}})}
 async function run(req){
@@ -210,7 +220,7 @@ async function run(req){
   if(!ENV('VAPID_PUBLIC_KEY')||!ENV('VAPID_PRIVATE_KEY'))return json({error:'VAPID keys are not set as function secrets'},500);
   let body={};try{body=await req.json()}catch(e){}
   const now=Date.now(),res={mode,users:0,notifications:0,sent:0,failed:0,removed:0,errors:[],okIds:new Set(),gone:new Set()};
-  let subs=await db('push_subs?select=id,user_id,endpoint,p256dh,auth,min_level'+(mode==='user'?'&user_id=eq.'+uid:''));subs=subs||[];
+  let subs=await db('push_subs?select=id,user_id,endpoint,p256dh,auth,min_level,muted'+(mode==='user'?'&user_id=eq.'+uid:''));subs=subs||[];
   const by={};subs.forEach(s=>(by[s.user_id]=by[s.user_id]||[]).push(s));
   if(mode==='user'){
     if(body.action!=='test')return json({error:'unknown action'},400);

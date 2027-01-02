@@ -42,10 +42,11 @@ async function forUser(uid,subs,now,res){
   const cfg=(set&&set[0]&&set[0].cfg)||{},tz=(set&&set[0]&&set[0].tz)||'UTC';
   const tasks=(tasksRaw||[]).filter(x=>!x.deleted).map(x=>({id:x.id,group:x.grp,text:x.title,status:x.status,progress:x.progress,urgency:x.urgency}));
   const h=helpers(tasks,app&&app[0]&&app[0].config),st=(stt&&stt[0]&&stt[0].st)||{};
-  const out=NT.tick({tasks,now,st,S:NT.mk(ov),cfg,urg:h.urg,proj:h.proj,off:tzOff(tz,now)});
+  const o={tasks,now,st,S:NT.mk(ov),cfg,urg:h.urg,proj:h.proj,off:tzOff(tz,now)},out=NT.tick(o);
   let attempted=0,delivered=0;
   for(const n of out){const rank=ORDER.indexOf(n.level),targets=subs.filter(s=>ORDER.indexOf(s.min_level||'low')>=rank);
-    if(!targets.length)continue;attempted++;delivered+=await deliver(targets,n,res)}
+    if(!targets.length)continue;const grp=new Map();for(const s of targets){const m=NT.mutedList(s.muted),k=JSON.stringify([...m].sort());if(!grp.has(k))grp.set(k,{m,subs:[]});grp.get(k).subs.push(s)}
+      for(const g of grp.values()){const nn=NT.forDevice(n,g.m,o.S,o);if(!nn)continue;attempted++;delivered+=await deliver(g.subs,nn,res)}}
   res.notifications+=out.length;
   if(!(attempted>0&&delivered===0))await db('push_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{user_id:uid,st,updated:new Date(now).toISOString()}})}
 async function run(req){
@@ -57,7 +58,7 @@ async function run(req){
   if(!ENV('VAPID_PUBLIC_KEY')||!ENV('VAPID_PRIVATE_KEY'))return json({error:'VAPID keys are not set as function secrets'},500);
   let body={};try{body=await req.json()}catch(e){}
   const now=Date.now(),res={mode,users:0,notifications:0,sent:0,failed:0,removed:0,errors:[],okIds:new Set(),gone:new Set()};
-  let subs=await db('push_subs?select=id,user_id,endpoint,p256dh,auth,min_level'+(mode==='user'?'&user_id=eq.'+uid:''));subs=subs||[];
+  let subs=await db('push_subs?select=id,user_id,endpoint,p256dh,auth,min_level,muted'+(mode==='user'?'&user_id=eq.'+uid:''));subs=subs||[];
   const by={};subs.forEach(s=>(by[s.user_id]=by[s.user_id]||[]).push(s));
   if(mode==='user'){
     if(body.action!=='test')return json({error:'unknown action'},400);

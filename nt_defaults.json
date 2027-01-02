@@ -87,5 +87,5 @@
  "s.quota": 500000,
  "s.days": 30,
  "d.name": "This device",
- "d.min": "low"
+ "d.min": "low", "d.mp": "[]"
 }

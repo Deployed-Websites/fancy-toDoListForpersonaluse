@@ -78,6 +78,17 @@ def fmt(i, S, proj):
             "sticky": bool(S(L + ".sticky")), "silent": bool(S(L + ".silent")), "ids": i["ids"], "kind": i["kind"], "tab": S("g.clickTab")}
 
 
+def muted_list(v):
+    """Projects hidden on one device: a JSON list (or a list)."""
+    if isinstance(v, list):
+        return [str(p) for p in v]
+    try:
+        a = json.loads(v or "[]")
+        return [str(p) for p in a] if isinstance(a, list) else []
+    except Exception:
+        return []
+
+
 def tick(tasks, now, st, S, cfg, urg, proj, off=None):
     cfg = cfg or {}
     out = []
@@ -105,6 +116,7 @@ def tick(tasks, now, st, S, cfg, urg, proj, off=None):
 
     rk = {l["id"]: i for i, l in enumerate(lv)}
     lim = rk.get(S("d.min"), len(lv) - 1)
+    dmp = muted_list(S("d.mp"))
     each, dg = [], {}
     tcfg, pcfg = cfg.get("tasks") or {}, cfg.get("proj") or {}
     for x in tasks:
@@ -114,6 +126,8 @@ def tick(tasks, now, st, S, cfg, urg, proj, off=None):
         if tc.get("mute") or (tc.get("until") or 0) > now:
             continue
         if pcfg.get(proj(x)):
+            continue
+        if proj(x) in dmp:
             continue
         v = urg(x)
         L = lv_of(v)

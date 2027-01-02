@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rPUyXhkzSnWh11mvS0OGiJIdHSLBuaSJODvH+wl4Mkc='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uUwVgN51Gmonqk/Tm53/mWC5GbgZrki6/x3KZ3GhgO4='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
 <style>
 :root{--bg:#0d0e13;--s1:#151722;--s2:#1b1e2c;--bd:#262a3d;--tx:#e8eaf4;--mu:#8a90aa;--ac:#7c8cff;--done:#34d399;--part:#fbbf24;--todo:#4b5570;--r:14px}
 *{box-sizing:border-box}
@@ -813,7 +813,7 @@ document.addEventListener('click',e=>{
   else if(el=g('nt'))ntClick(el);
 });
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
-  if(d&&(d.ntk!==undefined||d.ntstop!==undefined||d.ntp!==undefined||d.nttr!==undefined||d.ntd!==undefined)){ntChange(t);return}
+  if(d&&(d.ntk!==undefined||d.ntstop!==undefined||d.ntp!==undefined||d.ntdp!==undefined||d.nttr!==undefined||d.ntd!==undefined)){ntChange(t);return}
   if(t.id==='dimp'){dataImport(t.files[0]);t.value=''}
   else if(t.id==='impfile'){const fs=[...t.files];t.value='';impFiles(fs)}
   else if(d.impedit)impEdit(t);
@@ -1521,7 +1521,7 @@ const DEF={
  'med.name':'Medium','med.on':true,'med.min':40,'med.mode':'digest','med.every':480,'med.maxDay':2,'med.from':'08:00','med.to':'21:00','med.at':'09:00','med.days':'daily','med.wd':1,'med.top':5,'med.sticky':false,'med.quiet':true,'med.silent':false,
  'low.name':'Low','low.on':true,'low.min':0,'low.mode':'digest','low.every':1440,'low.maxDay':1,'low.from':'08:00','low.to':'21:00','low.at':'09:00','low.days':'weekly','low.wd':1,'low.top':5,'low.sticky':false,'low.quiet':true,'low.silent':true,
  's.on':false,'s.every':5,'s.from':0,'s.to':24,'s.quota':500000,'s.days':30,
- 'd.name':'This device','d.min':'low'
+ 'd.name':'This device','d.min':'low','d.mp':'[]'
 };
 const mk=ov=>k=>(ov&&Object.prototype.hasOwnProperty.call(ov,k))?ov[k]:DEF[k];
 const isCustom=(ov,k)=>!!ov&&Object.prototype.hasOwnProperty.call(ov,k)&&JSON.stringify(ov[k])!==JSON.stringify(DEF[k]);
@@ -1547,6 +1547,14 @@ function fmt(i,S,o){
 
 /* o = {tasks, now, st, S, cfg:{tasks:{id:{mute,until,every}},proj:{name:1},stopUntil}, urg(x)->0..100, proj(x)->project name, off}
    st is the mutable state {sent:{id:[ms]},log:[ms],dig:{level:ms},any:ms}. Returns the notifications to show now, and updates st. */
+/* projects hidden on one device: a list of project names, as JSON text or an array */
+function mutedList(v){if(Array.isArray(v))return v.map(String);try{const a=JSON.parse(v||'[]');return Array.isArray(a)?a.map(String):[]}catch(e){return[]}}
+/* the notification as one device should see it (muted = that device's hidden projects), or null if nothing is left for it */
+function forDevice(n,muted,S,o){const m=mutedList(muted);if(!m.length||!n.src)return n;
+ const i=n.src,pj=o.proj;if(i.kind==='one')return m.includes(pj(i.x))?null:n;
+ const its=i.items.filter(z=>!m.includes(pj(z.x)));if(!its.length)return null;if(its.length===i.items.length)return n;
+ const z=its[0],j=i.kind==='burst'?(its.length===1?{kind:'one',L:z.L,v:z.v,x:z.x,ids:[z.x.id],top:z.v}:{...i,L:z.L,items:its,ids:its.map(y=>y.x.id),top:z.v}):{...i,items:its,ids:its.map(y=>y.x.id),top:z.v};
+ const r=fmt(j,S,o);Object.defineProperty(r,'src',{value:j,configurable:true});return r}
 function tick(o){
  const S=o.S,now=o.now,st=o.st,cfg=o.cfg||{},out=[];
  st.sent=st.sent||{};st.log=st.log||[];st.dig=st.dig||{};st.any=st.any||0;
@@ -1558,13 +1566,14 @@ function tick(o){
  const lv=LV.map(id=>({id,min:+S(id+'.min')})).sort((a,b)=>b.min-a.min);
  const lvOf=v=>{for(const l of lv)if(v>=l.min)return l.id;return lv[lv.length-1].id};
  const rk={};lv.forEach((l,i)=>rk[l.id]=i);
- const lim=rk[S('d.min')]==null?lv.length-1:rk[S('d.min')];
+ const lim=rk[S('d.min')]==null?lv.length-1:rk[S('d.min')],dmp=mutedList(S('d.mp'));
  const each=[],dg={};
  for(const x of o.tasks){
   if(x.deleted||x.status==='done')continue;
   const tc=(cfg.tasks||{})[x.id]||{};
   if(tc.mute||(tc.until&&tc.until>now))continue;
   if(cfg.proj&&cfg.proj[o.proj(x)])continue;
+  if(dmp.length&&dmp.includes(o.proj(x)))continue;
   const v=o.urg(x),L=lvOf(v);
   if(!S(L+'.on')||rk[L]>lim)continue;
   if(S(L+'.mode')==='digest'&&!tc.every){(dg[L]=dg[L]||[]).push({x,v});continue}
@@ -1591,7 +1600,7 @@ function tick(o){
  if(room<=0)return out;
  items.sort((a,b)=>b.top-a.top);
  for(const i of items.slice(0,room)){
-  out.push(fmt(i,S,o));
+  {const n=fmt(i,S,o);Object.defineProperty(n,'src',{value:i,configurable:true});out.push(n)}
   if(i.kind==='digest')st.dig[i.L]=i.ts;else i.ids.forEach(id=>{(st.sent[id]=st.sent[id]||[]).push(now)});
   st.log.push(now)}
  st.any=now;
@@ -1619,7 +1628,7 @@ function estimate(S,d){
  return{calls,pct:q>0?calls/q*100:0,perDay:pd,hrs,every:e,quota:q,cron:e>0?cron(e,a,b):''}}
 
 function levelOf(S,v){const lv=LV.map(id=>({id,min:+S(id+'.min')})).sort((x,y)=>y.min-x.min);for(const l of lv)if(v>=l.min)return l.id;return lv[lv.length-1].id}
-return{LV,EM,DEF,mk,isCustom,setOv,hm,inWin,parts,atTs,cut,fmt,tick,simulate,estimate,levelOf,cron,perDay,cronHours}
+return{LV,EM,DEF,mk,isCustom,setOv,hm,inWin,parts,atTs,cut,fmt,mutedList,forDevice,tick,simulate,estimate,levelOf,cron,perDay,cronHours}
 })();
 /*END-NT-ENGINE*/
 /*NT-UI*/
@@ -1699,7 +1708,7 @@ function ntPreview(){const now=Date.now(),res=NT.simulate({tasks:T,now,st:JSON.p
 
 /* ---- the tab ---- */
 function vNotif(){ntLazy();const S_=NT.mk(NTS.ov),perm=typeof Notification==='undefined'?'unsupported':Notification.permission,stop=NTS.cfg.stopUntil||0,stopped=stop>Date.now();
-  const projs=[...new Set(T.filter(x=>!x.deleted).map(x=>projOf(x.group)))].sort(),q=(NTS.find||'').trim().toLowerCase();
+  const projs=[...new Set(T.filter(x=>!x.deleted).map(x=>projOf(x.group)))].sort(),q=(NTS.find||'').trim().toLowerCase(),dmp=NT.mutedList(S_('d.mp')),dpr=[...new Set([...projs,...dmp])].sort();
   const perStatus=!STATIC?'<p class="nt-sm">Windows notifications come from the tray app, using these same settings. Keep the tray icon running.</p>'
    :perm==='granted'?'<p class="nt-ok">Notifications are allowed in this browser.</p>':perm==='denied'?'<p class="nt-w">This browser is blocking notifications for this site. Click the padlock in the address bar and allow them, then reload.</p>':perm==='unsupported'?`<p class="nt-w">This browser can’t show notifications here.${ntIsIos()&&!ntStandalone()?' On iPhone and iPad, add this site to your Home Screen first (below), then open it from there.':''}</p>`:`<p class="nt-sm">Not allowed yet.</p><button class="btn pri" data-nt="allow">Allow notifications</button>`;
   const inst=!STATIC?'':ntStandalone()?'<p class="nt-ok">You’re using the installed app.</p>':NTS.ip?'<button class="btn pri" data-nt="install">Install as an app</button>':ntIsIos()?'<p class="nt-sm"><b>iPhone / iPad (iOS 16.4 or later):</b> tap Share, then “Add to Home Screen”, then open it from your Home Screen.</p>':'<p class="nt-sm">Use your browser’s install option (address bar icon or menu → “Install” / “Add to Home Screen”). Chrome/Edge show a button here when it’s available.</p>';
@@ -1718,6 +1727,9 @@ function vNotif(){ntLazy();const S_=NT.mk(NTS.ov),perm=typeof Notification==='un
    <div class="card"><h3>This device</h3>
      ${ntF('d.name','Device name','text',{tip:'Just a label, for when you use several devices.'})}
      ${ntF('d.min','Show on this device','sel',{opts:[['low','Everything'],['med','Medium and above'],['high','High and above'],['crit','Only Critical']],tip:'Your phone can be stricter than your laptop.'})}
+     <div class="nt-blk"><h4>Hide projects on this device</h4>
+       <div class="nt-chips">${dpr.map(p=>`<label class="nt-pc"><input type="checkbox" data-ntdp="${esc(p)}"${dmp.includes(p)?' checked':''}><span>${esc(p)}</span></label>`).join('')||'<span class="nt-sm">No projects yet.</span>'}</div>
+       <p class="nt-sm" style="margin:6px 0 0">Ticked projects won’t show on this device. Your other devices aren’t affected.</p></div>
      ${ntF('g.tick','Check for new alerts every','num',{unit:'min',tip:'While this page or the tray is running.'})}
      ${ntF('g.clickTab','Clicking a notification opens','sel',{opts:TABS.map(t=>[t[0],t[1]])})}
    </div></div>
@@ -1767,6 +1779,7 @@ function ntTask(id,c){if(!c.mute&&!(c.until>Date.now())&&!c.every)delete NTS.cfg
 function ntChange(t){const d=t.dataset;
   if(d.ntk!==undefined){const ok=ntSet(d.ntk,t.type==='checkbox'?t.checked:t.value);if(!ok)toast('That value isn’t allowed, so it was left as it was.');if(ok&&/^d\.(name|min)$/.test(d.ntk))ntDevPatch();render(false)}
   else if(d.ntstop!==undefined&&t.value!==''){const v=t.value,n=new Date();NTS.cfg.stopUntil=v==='0'?0:v==='forever'?Date.now()+3650*864e5:v==='tomorrow'?(()=>{const m=NT.hm(ntv('g.snoozeC'));const x=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,Math.floor(m/60),m%60);return x.getTime()})():Date.now()+(+v)*6e4;ntSaveLocal();render(false)}
+  else if(d.ntdp!==undefined){const cur=NT.mutedList(ntv('d.mp')),nx=t.checked?[...new Set([...cur,d.ntdp])]:cur.filter(p=>p!==d.ntdp);ntSet('d.mp',JSON.stringify(nx.sort()));ntDevPatch();render(false)}
   else if(d.ntp!==undefined){if(t.checked)NTS.cfg.proj[d.ntp]=1;else delete NTS.cfg.proj[d.ntp];ntSaveLocal();render(false)}
   else if(d.nttr!==undefined){const id=+d.nttr,c=Object.assign({},NTS.cfg.tasks[id]||{}),v=parseInt(t.value,10);if(v>0)c.every=Math.min(10080,v);else delete c.every;ntTask(id,c);render(false)}
   else if(d.ntd!==undefined){const dr=ntDraft(),v=parseFloat(t.value);if(isFinite(v)){const l=NTLIM['s.'+d.ntd];dr[d.ntd]=l?Math.max(l[0],Math.min(l[1],v)):v}render(false)}}
@@ -1800,7 +1813,7 @@ async function ntPull(){if(!STATIC)return false;let changed=false;
   return changed}
 setInterval(()=>{if(STATIC&&VAULT_ON&&SB.tok&&!document.hidden)ntPull().then(c=>{if(c&&S.tab==='notif')render(false)})},120000);
 function ntLazy(){if(STATIC&&VAULT_ON&&SB.tok&&NTP.devs===undefined&&!NTP.loading){NTP.loading=1;ntDevs()}}
-async function ntDevs(){try{NTP.devs=await sbReq('push_subs?select=id,device,min_level,created,last_ok,endpoint&order=created.asc');
+async function ntDevs(){try{try{NTP.devs=await sbReq('push_subs?select=id,device,min_level,muted,created,last_ok,endpoint&order=created.asc');NTP.mutedCol=1}catch(e){NTP.mutedCol=0;NTP.devs=await sbReq('push_subs?select=id,device,min_level,created,last_ok,endpoint&order=created.asc')}
     const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration(),sub=reg&&reg.pushManager?await reg.pushManager.getSubscription():null;
     NTP.here=sub?sub.endpoint:null;NTS.pushOn=!!(NTP.here&&NTP.devs.some(d=>d.endpoint===NTP.here))}catch(e){NTP.devs=null}
   NTP.loading=0;if(S.tab==='notif')render(false)}
@@ -1812,7 +1825,7 @@ async function ntPushOn(){
     const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ntU8(VAPID_PUB)});
     const j=sub.toJSON();
-    await sbReq('push_subs?on_conflict=endpoint',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:ntv('d.name'),min_level:ntv('d.min')}});
+    await sbReq('push_subs?on_conflict=endpoint',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:Object.assign({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:ntv('d.name'),min_level:ntv('d.min')},NT.mutedList(ntv('d.mp')).length?{muted:NT.mutedList(ntv('d.mp'))}:{})});
     NTP.msg='Push is on for this device. Try “Send a test from the server”.'}
   catch(e){NTP.msg='Couldn’t turn on push: '+String(e&&e.message||e).slice(0,140)}
   NTP.busy='';await ntDevs()}
@@ -1822,7 +1835,7 @@ async function ntPushOff(){NTP.busy='off';render(false);
     NTP.msg='Push is off for this device.'}catch(e){NTP.msg='Couldn’t turn push off: '+String(e&&e.message||e).slice(0,140)}
   NTP.busy='';await ntDevs()}
 async function ntPushDel(id){try{await sbReq('push_subs?id=eq.'+(+id),{method:'DELETE'});NTP.msg='Device removed.'}catch(e){NTP.msg='Couldn’t remove it: '+String(e&&e.message||e).slice(0,100)}await ntDevs()}
-async function ntDevPatch(){if(!NTS.pushOn||!NTP.here)return;try{await sbReq('push_subs?endpoint=eq.'+encodeURIComponent(NTP.here),{method:'PATCH',body:{device:ntv('d.name'),min_level:ntv('d.min')}});ntDevs()}catch(e){}}
+async function ntDevPatch(){if(!NTS.pushOn||!NTP.here)return;try{await sbReq('push_subs?endpoint=eq.'+encodeURIComponent(NTP.here),{method:'PATCH',body:Object.assign({device:ntv('d.name'),min_level:ntv('d.min')},NT.mutedList(ntv('d.mp')).length||NTP.mutedCol?{muted:NT.mutedList(ntv('d.mp'))}:{})});ntDevs()}catch(e){}}
 async function ntPushTest(){NTP.busy='test';NTP.msg='';render(false);
   try{const r=await realFetch(SB_URL+'/functions/v1/push-check',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB.tok,'Content-Type':'application/json'},body:JSON.stringify({action:'test'})});
     const j=await r.json().catch(()=>({}));
@@ -1847,7 +1860,7 @@ function ntPush(){const S_=NT.mk(NTS.ov),d=ntDraft(),dirty=['every','from','to',
    <p class="nt-sm" style="margin:6px 0 0">The server counts each check as one call, so a shorter gap uses more of the free allowance. Server times are UTC, so daylight saving shifts them by an hour.</p>`;
   if(!STATIC)return `<div class="nt-push"><div class="nt-pt">Real push when everything is closed</div><p class="nt-sm">Set this up from the deployed website: open it, sign in and use this card there. Values here are only saved.</p>${sched}</div>`;
   const devs=NTP.devs,here=NTS.pushOn,busy=NTP.busy;
-  const devRows=Array.isArray(devs)?devs.map(x=>`<div class="nt-tr"><span class="nt-tt">${esc(x.device||'Device')}${x.endpoint===NTP.here?' <i class="nt-chip c">this device</i>':''}</span><span class="nt-sm">shows ${esc(NTLVL[x.min_level]||x.min_level)} · ${x.last_ok?'last delivered '+esc(new Date(x.last_ok).toLocaleString()):'nothing delivered yet'}</span><button class="btn" data-nt="pdel" data-id="${x.id}">Remove</button></div>`).join(''):'';
+  const devRows=Array.isArray(devs)?devs.map(x=>`<div class="nt-tr"><span class="nt-tt">${esc(x.device||'Device')}${x.endpoint===NTP.here?' <i class="nt-chip c">this device</i>':''}</span><span class="nt-sm">shows ${esc(NTLVL[x.min_level]||x.min_level)}${NT.mutedList(x.muted).length?' · hides '+esc(NT.mutedList(x.muted).join(', ')):''} · ${x.last_ok?'last delivered '+esc(new Date(x.last_ok).toLocaleString()):'nothing delivered yet'}</span><button class="btn" data-nt="pdel" data-id="${x.id}">Remove</button></div>`).join(''):'';
   return `<div class="nt-push"><div class="nt-pt">Real push when everything is closed</div>
    ${!VAPID_PUB?'<p class="nt-w">Not switched on for this site yet: the server side still needs to be set up.</p>':devs===null?'<p class="nt-w">Couldn’t read your devices. Has the setup SQL been run?</p>':''}
    ${VAPID_PUB?`<div class="nt-row">${here?`<button class="btn" data-nt="poff"${busy?' disabled':''}>Turn off push on this device</button>`:`<button class="btn pri" data-nt="pon"${busy?' disabled':''}>${busy==='on'?'Turning on…':'Turn on push for this device'}</button>`}<button class="btn" data-nt="ptest"${busy||!(devs&&devs.length)?' disabled':''}>${busy==='test'?'Sending…':'Send a test from the server'}</button></div>`:''}
