@@ -17,7 +17,7 @@ if (!vals.VAPID_PUBLIC_KEY || !vals.VAPID_PRIVATE_KEY || !vals.CRON_SECRET) {
   vals = {
     VAPID_PUBLIC_KEY: b64u(Buffer.concat([Buffer.from([4]), x, y])),
     VAPID_PRIVATE_KEY: j.d,
-    VAPID_SUBJECT: 'https://deployed-websites.github.io/fancy-toDoListForpersonaluse/',
+    VAPID_SUBJECT: 'https://task-tracker-cxs.pages.dev/',
     CRON_SECRET: b64u(c.getRandomValues(new Uint8Array(32)))
   };
   fs.writeFileSync(secretsFile, '# PRIVATE. Never commit or share this file. Paste these four into Supabase -> Edge Functions -> Secrets.\n' + Object.entries(vals).map(([k, v]) => k + '=' + v).join('\n') + '\n');
