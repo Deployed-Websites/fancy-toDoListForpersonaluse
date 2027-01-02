@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9GgZf2eJEuMVoPjDH4mtT+KoHuaT59+x2ZoARO0jh7o='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VxyziDSw0mVZcr3vZSrEgUc6x4WYeivGC8JJ1MdSwkg='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
 <style>
 :root{--bg:#0d0e13;--s1:#151722;--s2:#1b1e2c;--bd:#262a3d;--tx:#e8eaf4;--mu:#8a90aa;--ac:#7c8cff;--done:#34d399;--part:#fbbf24;--todo:#4b5570;--r:14px}
 *{box-sizing:border-box}
@@ -210,7 +210,7 @@ img,svg{max-width:100%}
 .nt-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;display:inline-block}
 .nt-chips{display:flex;flex-wrap:wrap;gap:6px}.nt-pc{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:20px;padding:4px 11px;font-size:12.5px;cursor:pointer;color:var(--mu)}.nt-pc:has(input:checked){border-color:var(--part);color:var(--part)}
 .nt-tr{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--bd)}.nt-tt{flex:1 1 220px;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.nt-bars{display:flex;align-items:flex-end;gap:3px;height:52px}.nt-bars i{flex:1;background:var(--ac);border-radius:3px 3px 0 0;min-width:3px}
+.nt-edit{margin:0 0 6px;padding:4px 12px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--s1)}.nt-edit .nt-in{max-width:100%}.nt-bars{display:flex;align-items:flex-end;gap:3px;height:52px}.nt-bars i{flex:1;background:var(--ac);border-radius:3px 3px 0 0;min-width:3px}
 .nt-pr{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--bd);font-size:13px;min-width:0}.nt-t{color:var(--mu);font-variant-numeric:tabular-nums;width:64px;flex:0 0 auto}.nt-k{color:var(--mu);font-style:normal;font-size:11.5px;white-space:nowrap}
 .nt-grey{opacity:.72}.nt-grey:hover,.nt-grey:focus-within{opacity:1}.nt-pt{font-size:13px;margin-bottom:4px}.nt-pt span{color:var(--mu);font-size:11.5px}
 .nt-est{font-size:11.5px;color:var(--mu);margin-top:8px}.nt-est .warn{color:var(--part)}.nt-est .bad{color:#f87171}.nt-dr{font-style:italic}
@@ -1823,7 +1823,10 @@ function ntClick(el){const a=el.dataset.nt,k=el.dataset.k,id=el.dataset.id&&+el.
   else if(a==='pdel')ntPushDel(id);
   else if(a==='ptest')ntPushTest();
   else if(a==='pstat')ntSched().then(()=>render(false));
-  else if(a==='ddiscard'){NTS.draft=null;render(false)}}
+  else if(a==='ddiscard'){NTS.draft=null;render(false)}
+  else if(a==='pedit'){NTP.edit={id};NTP.msg='';render(false)}
+  else if(a==='pedcancel'){NTP.edit=null;render(false)}
+  else if(a==='pedsave')ntDevEdit()}
 function ntTask(id,c){if(!c.mute&&!(c.until>Date.now())&&!c.every)delete NTS.cfg.tasks[id];else NTS.cfg.tasks[id]=c;ntSaveLocal()}
 function ntChange(t){const d=t.dataset;
   if(d.ntk!==undefined){const ok=ntSet(d.ntk,t.type==='checkbox'?t.checked:t.value);if(!ok)toast('That value isn’t allowed, so it was left as it was.');if(ok&&/^d\.(name|min)$/.test(d.ntk))ntDevPatch();render(false)}
@@ -1839,7 +1842,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t&&t.dataset;if(!d)retu
 /*NT-P2*/
 /* Phase 2: settings sync, real push (subscribe, devices, test) and the server schedule. Only active on the deployed site, after sign-in. */
 const VAPID_PUB='BHjtJNwQOZ9SVpsBksQ7kWZgBWgGi5UCq_GvCzCtGpI03rzUtBh9ytQ3ZDhTJFYZIdhJjgGtk0svlpmpiz7TADo';   // public key from setup-push.mjs; empty until the server side is set up
-const NTP={devs:undefined,here:null,sched:null,msg:'',busy:'',loading:0,sync:'idle'};
+const NTP={devs:undefined,here:null,edit:null,adopted:0,sched:null,msg:'',busy:'',loading:0,sync:'idle'};
 const NTLVL={low:'everything',med:'Medium and up',high:'High and up',crit:'Critical only'};
 const ntU8=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
 const ntTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return'UTC'}};
@@ -1864,7 +1867,10 @@ setInterval(()=>{if(STATIC&&VAULT_ON&&SB.tok&&!document.hidden)ntPull().then(c=>
 function ntLazy(){if(STATIC&&VAULT_ON&&SB.tok&&NTP.devs===undefined&&!NTP.loading){NTP.loading=1;ntDevs()}}
 async function ntDevs(){try{try{NTP.devs=await sbReq('push_subs?select=id,device,min_level,muted,created,last_ok,endpoint&order=created.asc');NTP.mutedCol=1}catch(e){NTP.mutedCol=0;NTP.devs=await sbReq('push_subs?select=id,device,min_level,created,last_ok,endpoint&order=created.asc')}
     const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration(),sub=reg&&reg.pushManager?await reg.pushManager.getSubscription():null;
-    NTP.here=sub?sub.endpoint:null;NTS.pushOn=!!(NTP.here&&NTP.devs.some(d=>d.endpoint===NTP.here))}catch(e){NTP.devs=null}
+    NTP.here=sub?sub.endpoint:null;NTS.pushOn=!!(NTP.here&&NTP.devs.some(d=>d.endpoint===NTP.here));
+      if(NTS.pushOn&&!NTP.adopted){NTP.adopted=1;const me=NTP.devs.find(d=>d.endpoint===NTP.here);   // once per load: take changes made to this device from another device
+        if(me){if(me.device&&me.device!==ntv('d.name'))ntSet('d.name',me.device);if(NTLVL[me.min_level]&&me.min_level!==ntv('d.min'))ntSet('d.min',me.min_level);
+          if(NTP.mutedCol){const a=NT.mutedList(me.muted).sort(),b=NT.mutedList(ntv('d.mp')).sort();if(a.join('\n')!==b.join('\n'))ntSet('d.mp',JSON.stringify(a))}}}}catch(e){NTP.devs=null}
   NTP.loading=0;if(S.tab==='notif')render(false)}
 async function ntPushOn(){
   if(!VAPID_PUB){toast('Real push isn’t switched on for this site yet.');return}
@@ -1883,6 +1889,10 @@ async function ntPushOff(){NTP.busy='off';render(false);
     if(sub){await sbReq('push_subs?endpoint=eq.'+encodeURIComponent(sub.endpoint),{method:'DELETE'});await sub.unsubscribe()}
     NTP.msg='Push is off for this device.'}catch(e){NTP.msg='Couldn’t turn push off: '+String(e&&e.message||e).slice(0,140)}
   NTP.busy='';await ntDevs()}
+async function ntDevEdit(){const e=NTP.edit;if(!e)return;const q=x=>document.querySelector(x),nm=((q('[data-nted="name"]')||{}).value||'').trim().slice(0,40)||'Device',mn=(q('[data-nted="min"]')||{}).value,mp=[...document.querySelectorAll('[data-nedp]')].filter(c=>c.checked).map(c=>c.dataset.nedp).sort();
+  if(!NTLVL[mn]){NTP.msg='Pick what it should show.';render(false);return}
+  try{await sbReq('push_subs?id=eq.'+(+e.id),{method:'PATCH',body:Object.assign({device:nm,min_level:mn},NTP.mutedCol?{muted:mp}:{})});NTP.edit=null;NTP.msg='Saved. Real push to that device follows this from now on.';await ntDevs()}
+  catch(x){NTP.msg='Couldn’t save: '+String(x&&x.message||x).slice(0,100);render(false)}}
 async function ntPushDel(id){try{await sbReq('push_subs?id=eq.'+(+id),{method:'DELETE'});NTP.msg='Device removed.'}catch(e){NTP.msg='Couldn’t remove it: '+String(e&&e.message||e).slice(0,100)}await ntDevs()}
 async function ntDevPatch(){if(!NTS.pushOn||!NTP.here)return;try{await sbReq('push_subs?endpoint=eq.'+encodeURIComponent(NTP.here),{method:'PATCH',body:Object.assign({device:ntv('d.name'),min_level:ntv('d.min')},NT.mutedList(ntv('d.mp')).length||NTP.mutedCol?{muted:NT.mutedList(ntv('d.mp'))}:{})});ntDevs()}catch(e){}}
 async function ntPushTest(){NTP.busy='test';NTP.msg='';render(false);
@@ -1915,7 +1925,10 @@ function ntPush(){const S_=NT.mk(NTS.ov),d=ntDraft(),dirty=['every','from','to',
    <p class="nt-sm" style="margin:6px 0 0">The server counts each check as one call, so a shorter gap uses more of the free allowance. Server times are UTC, so daylight saving shifts them by an hour.</p>`;
   if(!STATIC)return `<div class="nt-push"><div class="nt-pt">Real push when everything is closed</div><p class="nt-sm">Set this up from the deployed website: open it, sign in and use this card there. Values here are only saved.</p>${sched}</div>`;
   const devs=NTP.devs,here=NTS.pushOn,busy=NTP.busy;
-  const devRows=Array.isArray(devs)?devs.map(x=>`<div class="nt-tr"><span class="nt-tt">${esc(x.device||'Device')}${x.endpoint===NTP.here?' <i class="nt-chip c">this device</i>':''}</span><span class="nt-sm">shows ${esc(NTLVL[x.min_level]||x.min_level)}${NT.mutedList(x.muted).length?' · hides '+esc(NT.mutedList(x.muted).join(', ')):''} · ${x.last_ok?'last delivered '+esc(new Date(x.last_ok).toLocaleString()):'nothing delivered yet'}</span><button class="btn" data-nt="pdel" data-id="${x.id}">Remove</button></div>`).join(''):'';
+  const allP=[...new Set(T.filter(x=>!x.deleted).map(x=>projOf(x.group)))].sort();
+  const devRows=Array.isArray(devs)?devs.map(x=>{const me=x.endpoint===NTP.here,ed=NTP.edit&&NTP.edit.id===x.id,hm=NT.mutedList(x.muted),ps=[...new Set([...allP,...hm])].sort();
+    return `<div class="nt-tr"><span class="nt-tt">${esc(x.device||'Device')}${me?' <i class="nt-chip c">this device</i>':''}</span><span class="nt-sm">shows ${esc(NTLVL[x.min_level]||x.min_level)}${hm.length?' · hides '+esc(hm.join(', ')):''} · ${x.last_ok?'last delivered '+esc(new Date(x.last_ok).toLocaleString()):'nothing delivered yet'}</span>${me?'':`<button class="btn" data-nt="${ed?'pedcancel':'pedit'}" data-id="${x.id}">${ed?'Close':'Edit'}</button>`}<button class="btn" data-nt="pdel" data-id="${x.id}">Remove</button></div>`
+    +(ed&&!me?`<div class="nt-edit"><div class="nt-row"><label>Name <input class="nt-in" data-nted="name" maxlength="40" value="${esc(x.device||'')}"></label><label>Shows <select class="nt-in" data-nted="min">${Object.keys(NTLVL).map(k=>`<option value="${k}"${x.min_level===k?' selected':''}>${esc(NTLVL[k])}</option>`).join('')}</select></label></div>${NTP.mutedCol?`<div class="nt-blk"><div class="nt-pt">Hide projects on this device</div><div class="nt-chips">${ps.map(p=>`<label class="nt-pc"><input type="checkbox" data-nedp="${esc(p)}"${hm.includes(p)?' checked':''}><span>${esc(p)}</span></label>`).join('')||'<span class="nt-sm">No projects yet.</span>'}</div></div>`:''}<div class="nt-row"><button class="btn pri" data-nt="pedsave">Save</button><button class="btn" data-nt="pedcancel">Cancel</button></div><p class="nt-sm" style="margin:6px 0 0">This changes what the server sends to that device. It picks the new name and filters up the next time it opens the site. How often it checks while open, and which tab a click opens, can only be changed on that device.</p></div>`:'')}).join(''):'';
   return `<div class="nt-push"><div class="nt-pt">Real push when everything is closed</div>
    ${!VAPID_PUB?'<p class="nt-w">Not switched on for this site yet: the server side still needs to be set up.</p>':devs===null?'<p class="nt-w">Couldn’t read your devices. Has the setup SQL been run?</p>':''}
    ${VAPID_PUB?`<div class="nt-row">${here?`<button class="btn" data-nt="poff"${busy?' disabled':''}>Turn off push on this device</button>`:`<button class="btn pri" data-nt="pon"${busy?' disabled':''}>${busy==='on'?'Turning on…':'Turn on push for this device'}</button>`}<button class="btn" data-nt="ptest"${busy||!(devs&&devs.length)?' disabled':''}>${busy==='test'?'Sending…':'Send a test from the server'}</button></div>`:''}
