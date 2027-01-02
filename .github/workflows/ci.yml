@@ -1,14 +1,20 @@
 name: CI
 
+# Runs on every push and pull request. It needs no secrets and never deploys.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
-  ci:
+  site-checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: echo "CI placeholder"
+      - name: Safety checks on the published files
+        run: python3 scripts/check_site.py --strict

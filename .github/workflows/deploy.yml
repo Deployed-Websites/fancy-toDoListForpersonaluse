@@ -1,0 +1,86 @@
+name: Deploy to Cloudflare
+
+# Deploys only on a manual Run or a version tag (v1, v1.2, ...). A push to main does NOT deploy.
+# Flow: checks -> deploy to a preview address -> smoke test it -> deploy to production -> smoke test that.
+# Any failing step stops everything after it, so a bad build never reaches production.
+#
+# One-time setup (in the GitHub repo: Settings > Secrets and variables > Actions):
+#   secrets:   CLOUDFLARE_API_TOKEN   (token limited to Cloudflare Pages: Edit)
+#              CLOUDFLARE_ACCOUNT_ID
+#   variables: CF_PAGES_PROJECT       (the Cloudflare Pages project name)
+#              CF_SITE_URL            (optional: the production address, e.g. https://todo.example.com)
+#              CF_PRODUCTION_BRANCH   (optional: the project's production branch, default main)
+# Optional approval step: Settings > Environments > production > add yourself as a required reviewer.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.repository_owner == 'Deployed-Websites'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Safety checks, then stage only the allowlisted files
+        run: python3 scripts/check_site.py --strict --stage site
+      - name: Keep exactly what was checked, so the deploy jobs upload the same files
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site
+          if-no-files-found: error
+          retention-days: 7
+
+  preview:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - name: Deploy to the preview address (not production)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=verify
+      - name: Smoke test the preview
+        run: python3 scripts/smoke_test.py "https://verify.${{ vars.CF_PAGES_PROJECT }}.pages.dev" --site site
+
+  production:
+    needs: preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - name: Deploy to production
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=${{ vars.CF_PRODUCTION_BRANCH || 'main' }}
+      - name: Smoke test production
+        run: python3 scripts/smoke_test.py "${{ vars.CF_SITE_URL || format('https://{0}.pages.dev', vars.CF_PAGES_PROJECT) }}" --site site
+      - name: If the smoke test failed, how to roll back
+        if: failure()
+        run: |
+          echo "Production was updated but the smoke test failed."
+          echo "Roll back now: Cloudflare dashboard > Workers & Pages > your project > Deployments > pick the last good one > Rollback."
+          exit 1
