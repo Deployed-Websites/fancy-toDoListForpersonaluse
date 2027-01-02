@@ -8,13 +8,14 @@ const EM={crit:'🔴',high:'🟠',med:'🟡',low:'⚪'};
 const DEF={
  'g.on':true,'g.tick':1,'g.minGap':15,'g.maxHour':6,'g.maxDay':24,'g.burst':3,
  'g.quiet':true,'g.qFrom':'22:00','g.qTo':'08:00','g.qMode':'digest','g.lateH':6,
- 'g.orderLast':true,'g.titleMax':60,'g.bodyMax':140,'g.hideNames':false,'g.project':true,'g.emoji':true,'g.clickTab':'overview',
+ 'g.orderLast':true,'g.titleMax':60,'g.bodyMax':140,'g.maxItems':0,'g.hideNames':false,'g.project':true,'g.emoji':true,'g.clickTab':'overview',
  'g.snoozeA':60,'g.snoozeB':'18:00','g.snoozeC':'09:00',
  'crit.name':'Critical','crit.on':true,'crit.min':85,'crit.mode':'each','crit.every':120,'crit.maxDay':8,'crit.from':'08:00','crit.to':'22:00','crit.at':'09:00','crit.days':'daily','crit.wd':1,'crit.top':5,'crit.sticky':true,'crit.quiet':true,'crit.silent':false,
  'high.name':'High','high.on':true,'high.min':65,'high.mode':'each','high.every':240,'high.maxDay':3,'high.from':'08:00','high.to':'21:00','high.at':'09:00','high.days':'daily','high.wd':1,'high.top':5,'high.sticky':false,'high.quiet':true,'high.silent':false,
  'med.name':'Medium','med.on':true,'med.min':40,'med.mode':'digest','med.every':480,'med.maxDay':2,'med.from':'08:00','med.to':'21:00','med.at':'09:00','med.days':'daily','med.wd':1,'med.top':5,'med.sticky':false,'med.quiet':true,'med.silent':false,
  'low.name':'Low','low.on':true,'low.min':0,'low.mode':'digest','low.every':1440,'low.maxDay':1,'low.from':'08:00','low.to':'21:00','low.at':'09:00','low.days':'weekly','low.wd':1,'low.top':5,'low.sticky':false,'low.quiet':true,'low.silent':true,
  's.on':false,'s.every':5,'s.from':0,'s.to':24,'s.quota':500000,'s.days':30,
+ 'rep.on':false,'rep.every':30,'rep.hours':0,'rep.quiet':true,'rep.start':0,
  'd.name':'This device','d.min':'low','d.mp':'[]'
 };
 const mk=ov=>k=>(ov&&Object.prototype.hasOwnProperty.call(ov,k))?ov[k]:DEF[k];
@@ -34,7 +35,7 @@ function fmt(i,S,o){
  if(i.kind==='one'){const p=o.proj(i.x);
   title=hide?em+nm+' task':em+cut(i.x.text,S('g.titleMax'));
   body=hide?'Open the dashboard to see it.':cut((S('g.project')&&p?p+' · ':'')+'Urgency '+Math.round(i.v)+' · '+(i.x.status==='part'?'in progress ('+(i.x.progress==null?50:i.x.progress)+'%)':'to do'),S('g.bodyMax'))}
- else{const n=i.items.length,top=Math.max(1,+S(L+'.top')||5);
+ else{const n=i.items.length,mi=Math.max(0,+S('g.maxItems')||0),top=Math.max(1,mi>0?Math.min(mi,+S(L+'.top')||5):(+S(L+'.top')||5));
   title=em+n+' '+(i.kind==='burst'?'tasks need attention':nm+' task'+(n===1?'':'s'));
   body=hide?'Open the dashboard to see them.':cut(i.items.slice(0,top).map(z=>'• '+cut(z.x.text,S('g.titleMax'))).join('\n')+(n>top?'\n+ '+(n-top)+' more':''),S('g.bodyMax')*2)}
  return{tag:i.kind==='one'?'t'+i.x.id:i.kind+'-'+L,title,body,level:L,sticky:!!S(L+'.sticky'),silent:!!S(L+'.silent'),ids:i.ids,kind:i.kind,tab:S('g.clickTab')}}
@@ -48,8 +49,31 @@ function forDevice(n,muted,S,o){const m=mutedList(muted);if(!m.length||!n.src)re
  const i=n.src,pj=o.proj;if(i.kind==='one')return m.includes(pj(i.x))?null:n;
  const its=i.items.filter(z=>!m.includes(pj(z.x)));if(!its.length)return null;if(its.length===i.items.length)return n;
  const z=its[0],j=i.kind==='burst'?(its.length===1?{kind:'one',L:z.L,v:z.v,x:z.x,ids:[z.x.id],top:z.v}:{...i,L:z.L,items:its,ids:its.map(y=>y.x.id),top:z.v}):{...i,items:its,ids:its.map(y=>y.x.id),top:z.v};
- const r=fmt(j,S,o);Object.defineProperty(r,'src',{value:j,configurable:true});return r}
-function tick(o){
+ const r=fmt(j,S,o);if(n.tag==='rep'||n.tag==='now')r.tag=n.tag;Object.defineProperty(r,'src',{value:j,configurable:true});return r}
+/* everything that needs attention right now as one notification (an empty list if nothing does). It ignores quiet hours, gaps and daily limits and changes no state. */
+function snapshot(o){
+ const S=o.S,now=o.now,cfg=o.cfg||{};
+ const lv=LV.map(id=>({id,min:+S(id+'.min')})).sort((a,b)=>b.min-a.min),rk={};lv.forEach((l,i)=>rk[l.id]=i);
+ const lvOf=v=>{for(const l of lv)if(v>=l.min)return l.id;return lv[lv.length-1].id};
+ const lim=rk[S('d.min')]==null?lv.length-1:rk[S('d.min')],dmp=mutedList(S('d.mp')),its=[];
+ for(const x of o.tasks){if(x.deleted||x.status==='done')continue;
+  const tc=(cfg.tasks||{})[x.id]||{};if(tc.mute||(tc.until&&tc.until>now))continue;
+  if(cfg.proj&&cfg.proj[o.proj(x)])continue;if(dmp.length&&dmp.includes(o.proj(x)))continue;
+  const v=o.urg(x),L=lvOf(v);if(!S(L+'.on')||rk[L]>lim)continue;its.push({x,v,L})}
+ if(!its.length)return[];its.sort((a,b)=>b.v-a.v);
+ const t=its[0],i=its.length===1?{kind:'one',L:t.L,v:t.v,x:t.x,ids:[t.x.id],top:t.v}:{kind:'burst',L:t.L,items:its,ids:its.map(z=>z.x.id),top:t.v};
+ const n=fmt(i,S,o);Object.defineProperty(n,'src',{value:i,configurable:true});return[n]}
+/* "repeat from now": the same summary every rep.every minutes from rep.start, until stopped or rep.hours has passed. It sits outside the normal limits because the user asked for it, but it still keeps quiet hours unless told not to. */
+function repeatDue(o){
+ const S=o.S,now=o.now,st=o.st,cfg=o.cfg||{};
+ if(!S('rep.on')||!S('g.on')||now<(cfg.stopUntil||0))return null;
+ const start=+S('rep.start')||0,ev=Math.max(1,+S('rep.every')||30)*6e4,hrs=+S('rep.hours')||0;
+ if(hrs>0&&now>start+hrs*36e5)return null;
+ if(S('rep.quiet')&&S('g.quiet')){const P=parts(now,o.off);if(inWin(P.h*60+P.mi,hm(S('g.qFrom')),hm(S('g.qTo'))))return null}
+ if(now<Math.max(+st.rep||0,start)+ev)return null;
+ st.rep=now;const r=snapshot(o);r.forEach(n=>{n.tag='rep'});return r}
+function tick(o){const out=tickMain(o),r=repeatDue(o);if(r)r.forEach(n=>out.push(n));return out}
+function tickMain(o){
  const S=o.S,now=o.now,st=o.st,cfg=o.cfg||{},out=[];
  st.sent=st.sent||{};st.log=st.log||[];st.dig=st.dig||{};st.any=st.any||0;
  for(const id in st.sent){st.sent[id]=st.sent[id].filter(t=>now-t<864e5);if(!st.sent[id].length)delete st.sent[id]}
@@ -122,7 +146,7 @@ function estimate(S,d){
  return{calls,pct:q>0?calls/q*100:0,perDay:pd,hrs,every:e,quota:q,cron:e>0?cron(e,a,b):''}}
 
 function levelOf(S,v){const lv=LV.map(id=>({id,min:+S(id+'.min')})).sort((x,y)=>y.min-x.min);for(const l of lv)if(v>=l.min)return l.id;return lv[lv.length-1].id}
-return{LV,EM,DEF,mk,isCustom,setOv,hm,inWin,parts,atTs,cut,fmt,mutedList,forDevice,tick,simulate,estimate,levelOf,cron,perDay,cronHours}
+return{LV,EM,DEF,mk,isCustom,setOv,hm,inWin,parts,atTs,cut,fmt,mutedList,forDevice,snapshot,repeatDue,tick,simulate,estimate,levelOf,cron,perDay,cronHours}
 })();
 /*END-NT-ENGINE*/
 /*WEBPUSH*/
@@ -198,19 +222,19 @@ async function deliver(subs,n,res){let delivered=0;
       else{res.failed++;res.errors.push(r.status+' '+r.text)}}
     catch(e){res.failed++;res.errors.push(String(e&&e.message||e).slice(0,100))}}
   return delivered}
-async function forUser(uid,subs,now,res){
+async function forUser(uid,subs,now,res,snap){
   const [set,tasksRaw,app,stt]=await Promise.all([db('notif_settings?user_id=eq.'+uid+'&select=ov,cfg,tz&limit=1'),db('tasks?user_id=eq.'+uid+'&select=id,grp,title,status,progress,urgency,deleted&order=id.asc&limit=1000'),db('app_state?user_id=eq.'+uid+'&select=config&limit=1'),db('push_state?user_id=eq.'+uid+'&select=st&limit=1')]);
   const ov={...((set&&set[0]&&set[0].ov)||{})};for(const k of Object.keys(ov))if(/^d\./.test(k))delete ov[k];ov['d.min']='low';
   const cfg=(set&&set[0]&&set[0].cfg)||{},tz=(set&&set[0]&&set[0].tz)||'UTC';
   const tasks=(tasksRaw||[]).filter(x=>!x.deleted).map(x=>({id:x.id,group:x.grp,text:x.title,status:x.status,progress:x.progress,urgency:x.urgency}));
   const h=helpers(tasks,app&&app[0]&&app[0].config),st=(stt&&stt[0]&&stt[0].st)||{};
-  const o={tasks,now,st,S:NT.mk(ov),cfg,urg:h.urg,proj:h.proj,off:tzOff(tz,now)},out=NT.tick(o);
+  const o={tasks,now,st,S:NT.mk(ov),cfg,urg:h.urg,proj:h.proj,off:tzOff(tz,now)},out=snap?NT.snapshot(o):NT.tick(o);
   let attempted=0,delivered=0;
   for(const n of out){const rank=ORDER.indexOf(n.level),targets=subs.filter(s=>ORDER.indexOf(s.min_level||'low')>=rank);
     if(!targets.length)continue;const grp=new Map();for(const s of targets){const m=NT.mutedList(s.muted),k=JSON.stringify([...m].sort());if(!grp.has(k))grp.set(k,{m,subs:[]});grp.get(k).subs.push(s)}
       for(const g of grp.values()){const nn=NT.forDevice(n,g.m,o.S,o);if(!nn)continue;attempted++;delivered+=await deliver(g.subs,nn,res)}}
   res.notifications+=out.length;
-  if(!(attempted>0&&delivered===0))await db('push_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{user_id:uid,st,updated:new Date(now).toISOString()}})}
+  if(!snap&&!(attempted>0&&delivered===0))await db('push_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{user_id:uid,st,updated:new Date(now).toISOString()}})}
 async function run(req){
   const sec=ENV('CRON_SECRET'),hdr=req.headers.get('x-cron-secret')||'';let mode=null,uid=null;
   if(sec&&hdr&&same(sec,hdr))mode='cron';
@@ -223,9 +247,9 @@ async function run(req){
   let subs=await db('push_subs?select=id,user_id,endpoint,p256dh,auth,min_level,muted'+(mode==='user'?'&user_id=eq.'+uid:''));subs=subs||[];
   const by={};subs.forEach(s=>(by[s.user_id]=by[s.user_id]||[]).push(s));
   if(mode==='user'){
-    if(body.action!=='test')return json({error:'unknown action'},400);
+    if(body.action!=='test'&&body.action!=='now')return json({error:'unknown action'},400);
     const mine=by[uid]||[];res.users=1;if(!mine.length)return json({...res,okIds:0,gone:0,error:'no device is registered for push'},200);
-    await deliver(mine,{title:'🔔 Test from the server',body:'If you can read this, real push works even with everything closed.',tag:'nt-srv-test',tab:'notif',sticky:false,silent:false,level:'high'},res)}
+    if(body.action==='now')await forUser(uid,mine,now,res,true);else await deliver(mine,{title:'🔔 Test from the server',body:'If you can read this, real push works even with everything closed.',tag:'nt-srv-test',tab:'notif',sticky:false,silent:false,level:'high'},res)}
   else for(const u of Object.keys(by)){res.users++;try{await forUser(u,by[u],now,res)}catch(e){res.failed++;res.errors.push(String(e&&e.message||e).slice(0,140))}}
   if(res.gone.size)await db('push_subs?id=in.('+[...res.gone].join(',')+')',{method:'DELETE'}).catch(()=>{});
   if(res.okIds.size)await db('push_subs?id=in.('+[...res.okIds].join(',')+')',{method:'PATCH',body:{last_ok:new Date(now).toISOString()}}).catch(()=>{});

@@ -57,12 +57,13 @@ tray=pystray.Icon("tasks",icon(False),"Task Dashboard",pystray.Menu(
     pystray.MenuItem("Start server",start,enabled=lambda i:not running()),
     pystray.MenuItem("Stop server",stop,enabled=lambda i:running()),
     pystray.Menu.SEPARATOR,
+    pystray.MenuItem("Notify me now",lambda i,m:threading.Thread(target=nfy.show_now,daemon=True).start()),
     pystray.MenuItem("Send test notification",lambda i,m:threading.Thread(target=nfy.test,daemon=True).start()),
     pystray.MenuItem("Pull latest from GitHub",lambda i,m:threading.Thread(target=pull,daemon=True).start()),
     pystray.MenuItem("Quit",quit_)))
 def setup(i):
     i.visible=True
-    nfy.fallback=lambda m,t:i.notify(m,t);server.on_test=nfy.test;nfy.start()
+    nfy.fallback=lambda m,t:i.notify(m,t);server.on_test=nfy.test;server.on_now=nfy.show_now;nfy.start()
     def go():
         pull()   # catch up with edits made on the deployed site (fast-forward only)
         if AUTO:  # login start: wait 90s for the system to settle

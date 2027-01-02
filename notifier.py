@@ -64,6 +64,21 @@ class Notifier:
             toast(n, self.url, self.fallback)
         return out
 
+    def show_now(self, now=None):
+        """Show what needs attention right now, ignoring quiet hours and limits. Changes no saved state."""
+        now = now or time.time() * 1000
+        ov, cfg = self.settings()
+        S = E.mk(ov)
+        tasks = [x for x in _load(TASKS, []) if not x.get("deleted")]
+        urg, proj = E.make_helpers(tasks, _load(CONF, {}))
+        out = E.snapshot(tasks, now, S, cfg, urg, proj, None)
+        if not out:
+            out = [{"title": "Nothing needs attention", "body": "Everything is done, muted or snoozed right now.", "sticky": False, "silent": True, "tab": S("g.clickTab")}]
+        for n in out:
+            n["tag"] = "now"
+            toast(n, self.url, self.fallback)
+        return out
+
     def test(self):
         ov, _ = self.settings()
         S = E.mk(ov)

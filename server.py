@@ -1,5 +1,5 @@
 import json,os,time,shutil,threading,http.server,socketserver
-H=os.path.dirname(os.path.abspath(__file__));SEED=os.path.join(H,"tasks.json");F=os.path.join(H,"tasks.local.json");HF=os.path.join(H,"history.json");NF=os.path.join(H,"notes.json");BD=os.path.join(H,"backups");DF=os.path.join(H,"default.local.json");CF=os.path.join(H,"config.local.json");NOF=os.path.join(H,"notif.local.json");on_test=None;L=threading.Lock();RETAIN=7*86400  # deleted tasks are removed for good after 7 days
+H=os.path.dirname(os.path.abspath(__file__));SEED=os.path.join(H,"tasks.json");F=os.path.join(H,"tasks.local.json");HF=os.path.join(H,"history.json");NF=os.path.join(H,"notes.json");BD=os.path.join(H,"backups");DF=os.path.join(H,"default.local.json");CF=os.path.join(H,"config.local.json");NOF=os.path.join(H,"notif.local.json");on_test=None;on_now=None;L=threading.Lock();RETAIN=7*86400  # deleted tasks are removed for good after 7 days
 def _load(p,d):
     try:
         with open(p,encoding="utf-8") as f:return json.load(f)
@@ -77,6 +77,10 @@ class Q(http.server.BaseHTTPRequestHandler):
             except Exception as e:return s._j({"error":str(e)},500)
             return s._send(b,"application/vnd.openxmlformats-officedocument.wordprocessingml.document" if fmt=="docx" else "application/pdf")
         with L:
+            if s.path.startswith("/api/notif/now"):
+                cb=on_now
+                if cb:threading.Thread(target=cb,daemon=True).start()
+                return s._j({"ok":1 if cb else 0})
             if s.path.startswith("/api/notif/test"):
                 cb=on_test
                 if cb:threading.Thread(target=cb,daemon=True).start()
@@ -95,7 +99,7 @@ class Q(http.server.BaseHTTPRequestHandler):
                 _backup(force=True);shutil.copy2(p,F);t=_load(F,[]);_log(t,{"id":None,"text":"Restored backup "+name,"group":"","from":None,"to":None});return s._j({"ok":1})
             t=_purge(_load(F,[]))
             if s.path.startswith("/api/add"):
-                x={"id":max([y["id"] for y in t]+[-1])+1,"group":d["group"],"text":d["text"].strip(),"status":"todo","progress":0}
+                x={"id":max([y["id"] for y in t]+[-1])+1,"group":(d.get("group") or "").strip() or "Inbox","text":d["text"].strip(),"status":"todo","progress":0}
                 if not x["text"]:return s._j({"ok":0},400)
                 _backup();idx=max([i for i,y in enumerate(t) if y["group"]==x["group"]]+[len(t)-1])+1;t.insert(idx,x)
                 _save(F,t);_log(t,{"id":x["id"],"text":x["text"],"group":x["group"],"from":None,"to":"todo","pfrom":None,"pto":0,"kind":"add"});return s._j(x)

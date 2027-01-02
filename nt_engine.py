@@ -67,7 +67,9 @@ def fmt(i, S, proj):
             body = cut((p + " \u00b7 " if S("g.project") and p else "") + "Urgency " + str(rnd(i["v"])) + " \u00b7 " + ("in progress (%s%%)" % prog if x.get("status") == "part" else "to do"), S("g.bodyMax"))
     else:
         n = len(i["items"])
-        top = max(1, int(S(L + ".top") or 5))
+        mi = max(0, int(S("g.maxItems") or 0))
+        lt = int(S(L + ".top") or 5)
+        top = max(1, min(mi, lt) if mi > 0 else lt)
         title = em + str(n) + " " + ("tasks need attention" if i["kind"] == "burst" else nm + " task" + ("" if n == 1 else "s"))
         if hide:
             body = "Open the dashboard to see them."
@@ -89,7 +91,68 @@ def muted_list(v):
         return []
 
 
+def snapshot(tasks, now, S, cfg, urg, proj, off=None):
+    """Everything that needs attention right now as one notification (an empty list if nothing does).
+    Ignores quiet hours, gaps and daily limits and changes no state."""
+    cfg = cfg or {}
+    lv = sorted([{"id": i, "min": float(S(i + ".min"))} for i in LV], key=lambda l: -l["min"])
+    rk = {l["id"]: i for i, l in enumerate(lv)}
+    lim = rk.get(S("d.min"), len(lv) - 1)
+    dmp = muted_list(S("d.mp"))
+    tcfg, pcfg = cfg.get("tasks") or {}, cfg.get("proj") or {}
+    its = []
+    for x in tasks:
+        if x.get("deleted") or x.get("status") == "done":
+            continue
+        tc = tcfg.get(str(x["id"])) or {}
+        if tc.get("mute") or (tc.get("until") or 0) > now:
+            continue
+        if pcfg.get(proj(x)) or proj(x) in dmp:
+            continue
+        v = urg(x)
+        L = next((l["id"] for l in lv if v >= l["min"]), lv[-1]["id"])
+        if not S(L + ".on") or rk[L] > lim:
+            continue
+        its.append({"x": x, "v": v, "L": L})
+    if not its:
+        return []
+    its.sort(key=lambda z: -z["v"])
+    t = its[0]
+    if len(its) == 1:
+        i = {"kind": "one", "L": t["L"], "v": t["v"], "x": t["x"], "ids": [t["x"]["id"]], "top": t["v"]}
+    else:
+        i = {"kind": "burst", "L": t["L"], "items": its, "ids": [z["x"]["id"] for z in its], "top": t["v"]}
+    return [fmt(i, S, proj)]
+
+
+def repeat_due(tasks, now, st, S, cfg, urg, proj, off=None):
+    """'Repeat from now': the same summary every rep.every minutes from rep.start, until stopped or rep.hours passes."""
+    cfg = cfg or {}
+    if not S("rep.on") or not S("g.on") or now < (cfg.get("stopUntil") or 0):
+        return []
+    start = float(S("rep.start") or 0)
+    ev = max(1.0, float(S("rep.every") or 30)) * 6e4
+    hrs = float(S("rep.hours") or 0)
+    if hrs > 0 and now > start + hrs * 36e5:
+        return []
+    if S("rep.quiet") and S("g.quiet"):
+        h, mi, _ = parts(now, off)
+        if in_win(h * 60 + mi, hm(S("g.qFrom")), hm(S("g.qTo"))):
+            return []
+    if now < max(float(st.get("rep") or 0), start) + ev:
+        return []
+    st["rep"] = now
+    r = snapshot(tasks, now, S, cfg, urg, proj, off)
+    for n in r:
+        n["tag"] = "rep"
+    return r
+
+
 def tick(tasks, now, st, S, cfg, urg, proj, off=None):
+    return _tick_main(tasks, now, st, S, cfg, urg, proj, off) + repeat_due(tasks, now, st, S, cfg, urg, proj, off)
+
+
+def _tick_main(tasks, now, st, S, cfg, urg, proj, off=None):
     cfg = cfg or {}
     out = []
     st.setdefault("sent", {})

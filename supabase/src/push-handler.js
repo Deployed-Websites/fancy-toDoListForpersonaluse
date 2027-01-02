@@ -36,19 +36,19 @@ async function deliver(subs,n,res){let delivered=0;
       else{res.failed++;res.errors.push(r.status+' '+r.text)}}
     catch(e){res.failed++;res.errors.push(String(e&&e.message||e).slice(0,100))}}
   return delivered}
-async function forUser(uid,subs,now,res){
+async function forUser(uid,subs,now,res,snap){
   const [set,tasksRaw,app,stt]=await Promise.all([db('notif_settings?user_id=eq.'+uid+'&select=ov,cfg,tz&limit=1'),db('tasks?user_id=eq.'+uid+'&select=id,grp,title,status,progress,urgency,deleted&order=id.asc&limit=1000'),db('app_state?user_id=eq.'+uid+'&select=config&limit=1'),db('push_state?user_id=eq.'+uid+'&select=st&limit=1')]);
   const ov={...((set&&set[0]&&set[0].ov)||{})};for(const k of Object.keys(ov))if(/^d\./.test(k))delete ov[k];ov['d.min']='low';
   const cfg=(set&&set[0]&&set[0].cfg)||{},tz=(set&&set[0]&&set[0].tz)||'UTC';
   const tasks=(tasksRaw||[]).filter(x=>!x.deleted).map(x=>({id:x.id,group:x.grp,text:x.title,status:x.status,progress:x.progress,urgency:x.urgency}));
   const h=helpers(tasks,app&&app[0]&&app[0].config),st=(stt&&stt[0]&&stt[0].st)||{};
-  const o={tasks,now,st,S:NT.mk(ov),cfg,urg:h.urg,proj:h.proj,off:tzOff(tz,now)},out=NT.tick(o);
+  const o={tasks,now,st,S:NT.mk(ov),cfg,urg:h.urg,proj:h.proj,off:tzOff(tz,now)},out=snap?NT.snapshot(o):NT.tick(o);
   let attempted=0,delivered=0;
   for(const n of out){const rank=ORDER.indexOf(n.level),targets=subs.filter(s=>ORDER.indexOf(s.min_level||'low')>=rank);
     if(!targets.length)continue;const grp=new Map();for(const s of targets){const m=NT.mutedList(s.muted),k=JSON.stringify([...m].sort());if(!grp.has(k))grp.set(k,{m,subs:[]});grp.get(k).subs.push(s)}
       for(const g of grp.values()){const nn=NT.forDevice(n,g.m,o.S,o);if(!nn)continue;attempted++;delivered+=await deliver(g.subs,nn,res)}}
   res.notifications+=out.length;
-  if(!(attempted>0&&delivered===0))await db('push_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{user_id:uid,st,updated:new Date(now).toISOString()}})}
+  if(!snap&&!(attempted>0&&delivered===0))await db('push_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{user_id:uid,st,updated:new Date(now).toISOString()}})}
 async function run(req){
   const sec=ENV('CRON_SECRET'),hdr=req.headers.get('x-cron-secret')||'';let mode=null,uid=null;
   if(sec&&hdr&&same(sec,hdr))mode='cron';
@@ -61,9 +61,9 @@ async function run(req){
   let subs=await db('push_subs?select=id,user_id,endpoint,p256dh,auth,min_level,muted'+(mode==='user'?'&user_id=eq.'+uid:''));subs=subs||[];
   const by={};subs.forEach(s=>(by[s.user_id]=by[s.user_id]||[]).push(s));
   if(mode==='user'){
-    if(body.action!=='test')return json({error:'unknown action'},400);
+    if(body.action!=='test'&&body.action!=='now')return json({error:'unknown action'},400);
     const mine=by[uid]||[];res.users=1;if(!mine.length)return json({...res,okIds:0,gone:0,error:'no device is registered for push'},200);
-    await deliver(mine,{title:'🔔 Test from the server',body:'If you can read this, real push works even with everything closed.',tag:'nt-srv-test',tab:'notif',sticky:false,silent:false,level:'high'},res)}
+    if(body.action==='now')await forUser(uid,mine,now,res,true);else await deliver(mine,{title:'🔔 Test from the server',body:'If you can read this, real push works even with everything closed.',tag:'nt-srv-test',tab:'notif',sticky:false,silent:false,level:'high'},res)}
   else for(const u of Object.keys(by)){res.users++;try{await forUser(u,by[u],now,res)}catch(e){res.failed++;res.errors.push(String(e&&e.message||e).slice(0,140))}}
   if(res.gone.size)await db('push_subs?id=in.('+[...res.gone].join(',')+')',{method:'DELETE'}).catch(()=>{});
   if(res.okIds.size)await db('push_subs?id=in.('+[...res.okIds].join(',')+')',{method:'PATCH',body:{last_ok:new Date(now).toISOString()}}).catch(()=>{});

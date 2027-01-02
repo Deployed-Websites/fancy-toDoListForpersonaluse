@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uUwVgN51Gmonqk/Tm53/mWC5GbgZrki6/x3KZ3GhgO4='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9GgZf2eJEuMVoPjDH4mtT+KoHuaT59+x2ZoARO0jh7o='; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://vtivmamvsjmpqritbfzw.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0e13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tasks"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Task Dashboard</title>
 <style>
 :root{--bg:#0d0e13;--s1:#151722;--s2:#1b1e2c;--bd:#262a3d;--tx:#e8eaf4;--mu:#8a90aa;--ac:#7c8cff;--done:#34d399;--part:#fbbf24;--todo:#4b5570;--r:14px}
 *{box-sizing:border-box}
@@ -294,7 +294,7 @@ async function fakeApi(url,opts){const p=url.split('?')[0].replace(/^.*\/api\//,
     return jres({},404)}
   if(p==='notes'){const n=LSg('td.notes',{});if((d.text||'').trim())n[d.key]=d.text;else delete n[d.key];LSs('td.notes',n);const nts=LSg('td.nts',{});nts[d.key]=lnow();LSs('td.nts',nts);return jres({ok:1})}
   if(p==='restore'){const b=LSg('td.bk',[]).find(x=>'b'+x.ms===d.name);if(!b)return jres({ok:0},404);sBackup(true);LSs('td.tasks',b.tasks.map(x=>({...x,ts:lnow()})));sLog(b.tasks,{id:null,text:'Restored a backup',group:'',from:null,to:null});return jres({ok:1})}
-  if(p==='add'){const x={id:newId(),group:d.group,text:(d.text||'').trim(),status:'todo',progress:0,ts:lnow()};if(!x.text)return jres({ok:0},400);sBackup();let i=t.length;t.forEach((y,k)=>{if(y.group===x.group)i=k+1});t.splice(i,0,x);LSs('td.tasks',t);sLog(t,{id:x.id,text:x.text,group:x.group,from:null,to:'todo',pfrom:null,pto:0,kind:'add'});return jres(x)}
+  if(p==='add'){const x={id:newId(),group:(d.group||'').trim()||'Inbox',text:(d.text||'').trim(),status:'todo',progress:0,ts:lnow()};if(!x.text)return jres({ok:0},400);sBackup();let i=t.length;t.forEach((y,k)=>{if(y.group===x.group)i=k+1});t.splice(i,0,x);LSs('td.tasks',t);sLog(t,{id:x.id,text:x.text,group:x.group,from:null,to:'todo',pfrom:null,pto:0,kind:'add'});return jres(x)}
   if(p==='import'){const ST=['todo','part','done'],pr=v=>{const n=Math.round(+v);return isFinite(n)?Math.max(0,Math.min(100,n)):null},ur=v=>v==null||v===''||!isFinite(+v)?null:Math.round(Math.max(0,Math.min(100,+v))*10)/10;
     sBackup(true);let made=0,changed=0;
     (d.adds||[]).slice(0,2000).forEach(a=>{const txt=String(a.text||'').trim().slice(0,300),g=String(a.group||'').trim().slice(0,80);if(!txt||!g)return;const st=ST.includes(a.status)?a.status:'todo',q=pr(a.progress),pg=st==='done'?100:st==='todo'?0:Math.max(1,Math.min(99,q==null?50:q));
@@ -547,7 +547,7 @@ async function setProg(id,p){const t=T.find(x=>x.id==id);if(!t)return;const op=p
   t.status=p<=0?'todo':p>=100?'done':'part';t.progress=p;render(false);toast(`“${t.text.slice(0,40)}” → ${p}%`,()=>setSt(id,old,true,op));
   await fetch('/api/progress',{method:'POST',body:JSON.stringify({id,progress:p})});load.h=undefined;load()}
 async function restoreB(name){if(!confirm('Restore ALL tasks to this saved point? Your current state is backed up first, so you can undo this too.'))return;await fetch('/api/restore',{method:'POST',body:JSON.stringify({name})});load.h=undefined;await load();toast('Restored from backup',restoreLatest)}
-async function addTask(g,text){if(!text.trim())return;const r=await(await fetch('/api/add',{method:'POST',body:JSON.stringify({group:g,text})})).json();S.adding=null;load.h=undefined;await load();toast('Task added',()=>delTask(r.id))}
+async function addTask(g,text){if(!text.trim())return;g=(g||'').trim()||'Inbox';const r=await(await fetch('/api/add',{method:'POST',body:JSON.stringify({group:g,text})})).json();S.adding=null;load.h=undefined;await load();toast('Task added',()=>delTask(r.id))}
 async function delTask(id){const t=T.find(x=>x.id==id);if(!t)return;T=T.filter(x=>x.id!=id);render(false);await fetch('/api/delete',{method:'POST',body:JSON.stringify({id})});load.h=undefined;await load();toast(`“${t.text.slice(0,40)}” deleted · kept ${RET_DAYS} days`,()=>undelTask(id))}
 async function undelTask(id){const t=TR.find(x=>x.id==id);await fetch('/api/undelete',{method:'POST',body:JSON.stringify({id})});load.h=undefined;await load();toast(`Restored “${(t?t.text:'task').slice(0,40)}”`,()=>delTask(id))}
 async function purgeTask(id){if(!confirm('Delete this task forever? It can then only come back from a restore point.'))return;await fetch('/api/purge',{method:'POST',body:JSON.stringify({id})});load.h=undefined;await load();toast('Deleted forever',restoreLatest)}
@@ -653,7 +653,7 @@ const slider=x=>x.status==='part'?`<span class="prg" title="How far along?"><inp
 const segBtns=x=>['todo','part','done'].map(k=>`<button class="${k} ${x.status===k?'on':''}" title="${TITLES[k]}" data-set="${x.id}:${k}">${LBL[k]}</button>`).join('');
 function taskRow(x){const nk='t:'+x.id,open=S.noteOpen[x.id];
   return `<div class="row ${x.status}"><span class="tx">${esc(x.text)}</span>${urgChip(x)}<button class="ib ${N[nk]?'has':''}" title="Add a note" data-tnote="${x.id}">📝</button><button class="ib" title="Export this task" data-extask="${x.id}">⤓</button><button class="ib" title="Delete this task (you can undo it; kept ${RET_DAYS} days)" data-del="${x.id}">🗑</button>${slider(x)}<div class="ss">${segBtns(x)}</div></div>${S.urgOpen[x.id]?urgPanel(x):''}${open?`<div class="noteb">${noteField(nk,'Note for this task…',2)}</div>`:''}`}
-const newCard=()=>`<div class="card pcard" style="cursor:default"><h4>＋ Add a task</h4><p>Pick an existing project or stage, or type a new name to start a new project.</p><input class="s" id="ngrp" list="glist" placeholder="Project / stage name"><datalist id="glist">${gorder().map(g=>`<option value="${esc(g)}">`).join('')}</datalist><input class="s" id="ntxt" placeholder="Task…"><button class="btn pri" style="align-self:flex-start" data-newadd>Add task</button></div>`;
+const newCard=()=>`<div class="card pcard" style="cursor:default"><h4>＋ Add a task</h4><p>Pick an existing project or stage, or type a new name to start a new project. Leave it empty to add the task to “Inbox”, with no project.</p><input class="s" id="ngrp" list="glist" placeholder="Project or stage (empty = Inbox)"><datalist id="glist">${gorder().map(g=>`<option value="${esc(g)}">`).join('')}</datalist><input class="s" id="ntxt" placeholder="Task…"><button class="btn pri" style="align-self:flex-start" data-newadd>Add task</button></div>`;
 function vProjects(){
   if(!S.proj||!projects().includes(S.proj))return `<div class="pcards">${projects().map(pn=>{const a=pTasks(pn),cs=chunksOf(pn);
     return `<div class="card pcard" data-proj="${esc(pn)}"><div class="top">${ring(pct(a),pcol(pn),76,8)}<div><h4>${esc(pn)}</h4><p>${esc(DESC[pn]||'')}</p></div></div>${bar(a)}<div class="meta">${cnt(a,'done')} done · ${cnt(a,'part')} in progress · ${cnt(a,'todo')} to do${cs.length>1?` · ${cs.length} stages`:''}</div><button class="btn pri" style="align-self:flex-start">Open ${cs.length>1?'full page':'project'} →</button></div>`}).join('')}${newCard()}</div>`;
@@ -768,7 +768,7 @@ document.addEventListener('click',e=>{
   const g=k=>e.target.closest(`[data-${k}]`);let el;
   if(el=g('tab')){S.tab=el.dataset.tab;if(S.tab!=='projects'&&false)S.proj=null;render()}
   else if(el=g('set')){const[id,st]=el.dataset.set.split(':');setSt(+id,st)}
-  else if(g('newadd')){const gr=$('#ngrp').value.trim(),tx=$('#ntxt').value.trim();if(!gr||!tx){toast('Enter a project/stage and a task');return}addTask(gr,tx)}
+  else if(g('newadd')){const gr=$('#ngrp').value.trim()||'Inbox',tx=$('#ntxt').value.trim();if(!tx){toast('Enter a task');return}addTask(gr,tx)}
   else if(el=g('undo')){const[id,st,pr]=el.dataset.undo.split(':');setSt(+id,st,true,pr===''||pr===undefined?undefined:+pr)}
   else if(el=g('restore'))restoreB(el.dataset.restore);
   else if(el=g('delsec'))delMany(T.filter(x=>x.group===el.dataset.delsec).map(x=>x.id),`the section “${el.dataset.delsec}”`);
@@ -1514,13 +1514,14 @@ const EM={crit:'🔴',high:'🟠',med:'🟡',low:'⚪'};
 const DEF={
  'g.on':true,'g.tick':1,'g.minGap':15,'g.maxHour':6,'g.maxDay':24,'g.burst':3,
  'g.quiet':true,'g.qFrom':'22:00','g.qTo':'08:00','g.qMode':'digest','g.lateH':6,
- 'g.orderLast':true,'g.titleMax':60,'g.bodyMax':140,'g.hideNames':false,'g.project':true,'g.emoji':true,'g.clickTab':'overview',
+ 'g.orderLast':true,'g.titleMax':60,'g.bodyMax':140,'g.maxItems':0,'g.hideNames':false,'g.project':true,'g.emoji':true,'g.clickTab':'overview',
  'g.snoozeA':60,'g.snoozeB':'18:00','g.snoozeC':'09:00',
  'crit.name':'Critical','crit.on':true,'crit.min':85,'crit.mode':'each','crit.every':120,'crit.maxDay':8,'crit.from':'08:00','crit.to':'22:00','crit.at':'09:00','crit.days':'daily','crit.wd':1,'crit.top':5,'crit.sticky':true,'crit.quiet':true,'crit.silent':false,
  'high.name':'High','high.on':true,'high.min':65,'high.mode':'each','high.every':240,'high.maxDay':3,'high.from':'08:00','high.to':'21:00','high.at':'09:00','high.days':'daily','high.wd':1,'high.top':5,'high.sticky':false,'high.quiet':true,'high.silent':false,
  'med.name':'Medium','med.on':true,'med.min':40,'med.mode':'digest','med.every':480,'med.maxDay':2,'med.from':'08:00','med.to':'21:00','med.at':'09:00','med.days':'daily','med.wd':1,'med.top':5,'med.sticky':false,'med.quiet':true,'med.silent':false,
  'low.name':'Low','low.on':true,'low.min':0,'low.mode':'digest','low.every':1440,'low.maxDay':1,'low.from':'08:00','low.to':'21:00','low.at':'09:00','low.days':'weekly','low.wd':1,'low.top':5,'low.sticky':false,'low.quiet':true,'low.silent':true,
  's.on':false,'s.every':5,'s.from':0,'s.to':24,'s.quota':500000,'s.days':30,
+ 'rep.on':false,'rep.every':30,'rep.hours':0,'rep.quiet':true,'rep.start':0,
  'd.name':'This device','d.min':'low','d.mp':'[]'
 };
 const mk=ov=>k=>(ov&&Object.prototype.hasOwnProperty.call(ov,k))?ov[k]:DEF[k];
@@ -1540,7 +1541,7 @@ function fmt(i,S,o){
  if(i.kind==='one'){const p=o.proj(i.x);
   title=hide?em+nm+' task':em+cut(i.x.text,S('g.titleMax'));
   body=hide?'Open the dashboard to see it.':cut((S('g.project')&&p?p+' · ':'')+'Urgency '+Math.round(i.v)+' · '+(i.x.status==='part'?'in progress ('+(i.x.progress==null?50:i.x.progress)+'%)':'to do'),S('g.bodyMax'))}
- else{const n=i.items.length,top=Math.max(1,+S(L+'.top')||5);
+ else{const n=i.items.length,mi=Math.max(0,+S('g.maxItems')||0),top=Math.max(1,mi>0?Math.min(mi,+S(L+'.top')||5):(+S(L+'.top')||5));
   title=em+n+' '+(i.kind==='burst'?'tasks need attention':nm+' task'+(n===1?'':'s'));
   body=hide?'Open the dashboard to see them.':cut(i.items.slice(0,top).map(z=>'• '+cut(z.x.text,S('g.titleMax'))).join('\n')+(n>top?'\n+ '+(n-top)+' more':''),S('g.bodyMax')*2)}
  return{tag:i.kind==='one'?'t'+i.x.id:i.kind+'-'+L,title,body,level:L,sticky:!!S(L+'.sticky'),silent:!!S(L+'.silent'),ids:i.ids,kind:i.kind,tab:S('g.clickTab')}}
@@ -1554,8 +1555,31 @@ function forDevice(n,muted,S,o){const m=mutedList(muted);if(!m.length||!n.src)re
  const i=n.src,pj=o.proj;if(i.kind==='one')return m.includes(pj(i.x))?null:n;
  const its=i.items.filter(z=>!m.includes(pj(z.x)));if(!its.length)return null;if(its.length===i.items.length)return n;
  const z=its[0],j=i.kind==='burst'?(its.length===1?{kind:'one',L:z.L,v:z.v,x:z.x,ids:[z.x.id],top:z.v}:{...i,L:z.L,items:its,ids:its.map(y=>y.x.id),top:z.v}):{...i,items:its,ids:its.map(y=>y.x.id),top:z.v};
- const r=fmt(j,S,o);Object.defineProperty(r,'src',{value:j,configurable:true});return r}
-function tick(o){
+ const r=fmt(j,S,o);if(n.tag==='rep'||n.tag==='now')r.tag=n.tag;Object.defineProperty(r,'src',{value:j,configurable:true});return r}
+/* everything that needs attention right now as one notification (an empty list if nothing does). It ignores quiet hours, gaps and daily limits and changes no state. */
+function snapshot(o){
+ const S=o.S,now=o.now,cfg=o.cfg||{};
+ const lv=LV.map(id=>({id,min:+S(id+'.min')})).sort((a,b)=>b.min-a.min),rk={};lv.forEach((l,i)=>rk[l.id]=i);
+ const lvOf=v=>{for(const l of lv)if(v>=l.min)return l.id;return lv[lv.length-1].id};
+ const lim=rk[S('d.min')]==null?lv.length-1:rk[S('d.min')],dmp=mutedList(S('d.mp')),its=[];
+ for(const x of o.tasks){if(x.deleted||x.status==='done')continue;
+  const tc=(cfg.tasks||{})[x.id]||{};if(tc.mute||(tc.until&&tc.until>now))continue;
+  if(cfg.proj&&cfg.proj[o.proj(x)])continue;if(dmp.length&&dmp.includes(o.proj(x)))continue;
+  const v=o.urg(x),L=lvOf(v);if(!S(L+'.on')||rk[L]>lim)continue;its.push({x,v,L})}
+ if(!its.length)return[];its.sort((a,b)=>b.v-a.v);
+ const t=its[0],i=its.length===1?{kind:'one',L:t.L,v:t.v,x:t.x,ids:[t.x.id],top:t.v}:{kind:'burst',L:t.L,items:its,ids:its.map(z=>z.x.id),top:t.v};
+ const n=fmt(i,S,o);Object.defineProperty(n,'src',{value:i,configurable:true});return[n]}
+/* "repeat from now": the same summary every rep.every minutes from rep.start, until stopped or rep.hours has passed. It sits outside the normal limits because the user asked for it, but it still keeps quiet hours unless told not to. */
+function repeatDue(o){
+ const S=o.S,now=o.now,st=o.st,cfg=o.cfg||{};
+ if(!S('rep.on')||!S('g.on')||now<(cfg.stopUntil||0))return null;
+ const start=+S('rep.start')||0,ev=Math.max(1,+S('rep.every')||30)*6e4,hrs=+S('rep.hours')||0;
+ if(hrs>0&&now>start+hrs*36e5)return null;
+ if(S('rep.quiet')&&S('g.quiet')){const P=parts(now,o.off);if(inWin(P.h*60+P.mi,hm(S('g.qFrom')),hm(S('g.qTo'))))return null}
+ if(now<Math.max(+st.rep||0,start)+ev)return null;
+ st.rep=now;const r=snapshot(o);r.forEach(n=>{n.tag='rep'});return r}
+function tick(o){const out=tickMain(o),r=repeatDue(o);if(r)r.forEach(n=>out.push(n));return out}
+function tickMain(o){
  const S=o.S,now=o.now,st=o.st,cfg=o.cfg||{},out=[];
  st.sent=st.sent||{};st.log=st.log||[];st.dig=st.dig||{};st.any=st.any||0;
  for(const id in st.sent){st.sent[id]=st.sent[id].filter(t=>now-t<864e5);if(!st.sent[id].length)delete st.sent[id]}
@@ -1628,14 +1652,14 @@ function estimate(S,d){
  return{calls,pct:q>0?calls/q*100:0,perDay:pd,hrs,every:e,quota:q,cron:e>0?cron(e,a,b):''}}
 
 function levelOf(S,v){const lv=LV.map(id=>({id,min:+S(id+'.min')})).sort((x,y)=>y.min-x.min);for(const l of lv)if(v>=l.min)return l.id;return lv[lv.length-1].id}
-return{LV,EM,DEF,mk,isCustom,setOv,hm,inWin,parts,atTs,cut,fmt,mutedList,forDevice,tick,simulate,estimate,levelOf,cron,perDay,cronHours}
+return{LV,EM,DEF,mk,isCustom,setOv,hm,inWin,parts,atTs,cut,fmt,mutedList,forDevice,snapshot,repeatDue,tick,simulate,estimate,levelOf,cron,perDay,cronHours}
 })();
 /*END-NT-ENGINE*/
 /*NT-UI*/
 /* Notifications tab. Settings = overrides on top of NT.DEF; only what you change is stored. */
 const NTS={ov:{},cfg:{tasks:{},proj:{},stopUntil:0},st:{},draft:null,find:'',ip:null,open:{},last:0};
 const ntv=k=>NT.mk(NTS.ov)(k);
-const NTLIM={'g.tick':[1,60],'g.minGap':[1,1440],'g.maxHour':[1,60],'g.maxDay':[1,500],'g.burst':[0,50],'g.lateH':[0,24],'g.titleMax':[10,200],'g.bodyMax':[20,500],'g.snoozeA':[1,10080],'s.quota':[1,1e9],'s.from':[0,24],'s.to':[0,24],'s.days':[28,31],'s.every':[1,1440]};
+const NTLIM={'g.tick':[1,60],'g.minGap':[1,1440],'g.maxHour':[1,60],'g.maxDay':[1,500],'g.burst':[0,50],'g.lateH':[0,24],'g.maxItems':[0,20],'rep.every':[1,1440],'rep.hours':[0,720],'g.titleMax':[10,200],'g.bodyMax':[20,500],'g.snoozeA':[1,10080],'s.quota':[1,1e9],'s.from':[0,24],'s.to':[0,24],'s.days':[28,31],'s.every':[1,1440]};
 ['crit','high','med','low'].forEach(L=>{NTLIM[L+'.min']=[0,100];NTLIM[L+'.every']=[1,10080];NTLIM[L+'.maxDay']=[1,100];NTLIM[L+'.top']=[1,20];NTLIM[L+'.wd']=[1,7]});
 const NTCOL={crit:'#f87171',high:'#fb923c',med:'#a78bfa',low:'#6b7390'};
 const NTDAYS=[[1,'Monday'],[2,'Tuesday'],[3,'Wednesday'],[4,'Thursday'],[5,'Friday'],[6,'Saturday'],[7,'Sunday']];
@@ -1663,6 +1687,27 @@ function ntFire(){if(NTS.pushOn)return;if(!STATIC||typeof Notification==='undefi
   const out=NT.tick({tasks:T,now:Date.now(),st:NTS.st,S:NT.mk(NTS.ov),cfg:NTS.cfg,urg:ntUrgMap(),proj:x=>projOf(x.group),off:null});
   try{localStorage.setItem('nt.state',JSON.stringify(NTS.st))}catch(e){}
   out.forEach((n,i)=>setTimeout(()=>ntShow(n),i*800))}
+
+/* ---- notify now, and repeat from now ---- */
+function ntRepHtml(){const S_=NT.mk(NTS.ov),on=!!S_('rep.on'),start=+S_('rep.start')||0,ev=+S_('rep.every')||30,hrs=+S_('rep.hours')||0,end=hrs>0?start+hrs*36e5:0,over=on&&end&&Date.now()>end;
+  const hm_=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const status=on?(over?'Finished: the time you set has passed.':'Repeating every '+ev+' min since '+hm_(start)+(end?', until '+hm_(end):', until you stop it')+'.'):'Not repeating.';
+  const srv=STATIC&&NTS.pushOn?`<p class="nt-sm">With everything closed, your phone checks on the server schedule (every ${+S_('s.every')||5} min), so a shorter repeat than that arrives at the next check.</p>`:'';
+  return `<p class="nt-sm" style="margin:0 0 8px">One notification listing what needs attention this moment. It ignores quiet hours and limits, and respects muted tasks and projects.</p>
+   <div class="nt-row"><button class="btn pri" data-nt="now">Notify me now</button></div>
+   <div class="nt-blk"><h4>Repeat from now</h4>
+   ${ntF('rep.every','Repeat every','num',{unit:'min'})}${ntF('rep.hours','Stop after','num',{unit:'hours',tip:'0 keeps going until you press Stop.'})}${ntF('rep.quiet','Keep quiet hours','bool',{tip:'Off means it repeats through the night too.'})}
+   <div class="nt-row"><button class="btn${on&&!over?'':' pri'}" data-nt="repstart">${on&&!over?'Restart from now':'Start repeating'}</button><button class="btn" data-nt="repstop"${on?'':' disabled'}>Stop</button></div>
+   <p class="nt-sm" style="margin:6px 0 0"><b>${esc(status)}</b></p>${srv}</div>`}
+function ntNow(){
+  if(!STATIC){fetch('/api/notif/now',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.json()).then(j=>toast(j.ok?'Sent to your desktop.':'The tray app isn’t ready yet.')).catch(()=>toast('Couldn’t reach the tray app.'));return}
+  if(NTS.pushOn){ntPushNow();return}
+  if(typeof Notification==='undefined'||Notification.permission!=='granted'){toast('Allow notifications first.');return}
+  const r=NT.snapshot({tasks:T,now:Date.now(),st:{},S:NT.mk(NTS.ov),cfg:NTS.cfg,urg:ntUrgMap(),proj:x=>projOf(x.group),off:null});
+  if(!r.length){toast('Nothing needs attention right now.');return}
+  r.forEach(n=>{n.tag='now';ntShow(n)})}
+function ntRepStart(){ntSet('rep.every',ntv('rep.every'));ntSet('rep.on',true);ntSet('rep.start',Date.now());NTS.st.rep=0;try{localStorage.setItem('nt.state',JSON.stringify(NTS.st))}catch(e){}ntSaveLocal();ntNow();render(false)}
+function ntRepStop(){ntSet('rep.on',false);render(false)}
 
 /* ---- settings editing ---- */
 function ntSet(k,raw){const def=NT.DEF[k];let v;
@@ -1733,6 +1778,7 @@ function vNotif(){ntLazy();const S_=NT.mk(NTS.ov),perm=typeof Notification==='un
      ${ntF('g.tick','Check for new alerts every','num',{unit:'min',tip:'While this page or the tray is running.'})}
      ${ntF('g.clickTab','Clicking a notification opens','sel',{opts:TABS.map(t=>[t[0],t[1]])})}
    </div></div>
+   <div class="card" id="nt-rep"><h3>Notify now &amp; repeat</h3>${ntRepHtml()}</div>
    <div class="card"><h3>Levels <small class="nt-sm">urgency 0–100 decides the level · tap one to edit</small></h3>${NT.LV.map(ntLevel).join('')}</div>
    <div class="nt-grid">
    <div class="card"><h3>Limits &amp; quiet hours</h3>
@@ -1745,7 +1791,7 @@ function vNotif(){ntLazy();const S_=NT.mk(NTS.ov),perm=typeof Notification==='un
    <div class="card"><h3>How they look</h3>
      ${ntF('g.orderLast','Most urgent arrives last','bool',{tip:'So it sits on top of the stack.'})}
      ${ntF('g.emoji','Coloured dot in the title','bool')}${ntF('g.project','Show the project','bool')}${ntF('g.hideNames','Hide task names','bool',{tip:'For shared screens.'})}
-     ${ntF('g.titleMax','Title length','num',{unit:'chars'})}${ntF('g.bodyMax','Message length','num',{unit:'chars'})}
+     ${ntF('g.maxItems','Most tasks listed in one notification','num',{unit:'tasks',tip:'0 means each importance level uses its own number. Above 0, this caps every level. The rest show as “+ N more”.'})}${ntF('g.titleMax','Title length','num',{unit:'chars'})}${ntF('g.bodyMax','Message length','num',{unit:'chars'})}
      ${ntF('g.snoozeA','Quick snooze','num',{unit:'min'})}${ntF('g.snoozeB','Snooze until tonight','time')}${ntF('g.snoozeC','Snooze until tomorrow','time')}
    </div></div>
    <div class="card"><h3>Mute or tune one project or task</h3>
@@ -1769,6 +1815,9 @@ function ntClick(el){const a=el.dataset.nt,k=el.dataset.k,id=el.dataset.id&&+el.
   else if(a==='resetall'){const old={ov:NTS.ov,cfg:NTS.cfg};NTS.ov={};ntSaveLocal();render(false);toast('Everything is back to Auto.',()=>{NTS.ov=old.ov;ntSaveLocal();render(false)})}
   else if(a==='tmute'||a==='tsnz'){const c=Object.assign({},NTS.cfg.tasks[id]||{});if(a==='tmute')c.mute=!c.mute;else c.until=c.until>Date.now()?0:Date.now()+864e5;ntTask(id,c);render(false)}
   else if(a==='dapply')ntApplySched();
+  else if(a==='now')ntNow();
+  else if(a==='repstart')ntRepStart();
+  else if(a==='repstop')ntRepStop();
   else if(a==='pon')ntPushOn();
   else if(a==='poff')ntPushOff();
   else if(a==='pdel')ntPushDel(id);
@@ -1841,6 +1890,12 @@ async function ntPushTest(){NTP.busy='test';NTP.msg='';render(false);
     const j=await r.json().catch(()=>({}));
     NTP.msg=r.status===404?'The server function isn’t deployed yet.':r.status===401?'The server didn’t accept your sign-in. Sign out and in again.':j.error?'Server said: '+j.error:j.sent>0?'Sent to '+j.sent+' device'+(j.sent===1?'':'s')+'. It should appear in a moment.':'The server ran but delivered nothing'+(j.errors&&j.errors[0]?' ('+j.errors[0]+')':'')+'.'}
   catch(e){NTP.msg='Couldn’t reach the server function.'}
+  NTP.busy='';render(false)}
+async function ntPushNow(){NTP.busy='test';NTP.msg='';render(false);
+  try{const r=await realFetch(SB_URL+'/functions/v1/push-check',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB.tok,'Content-Type':'application/json'},body:JSON.stringify({action:'now'})});
+    const j=await r.json().catch(()=>({}));
+    NTP.msg=r.status===404?'The server function isn’t deployed yet.':r.status===401?'The server didn’t accept your sign-in. Sign out and in again.':j.error==='unknown action'?'The server function is an older version. Redeploy it first.':j.error?'Server said: '+j.error:j.sent>0?'Sent to '+j.sent+' device'+(j.sent===1?'':'s')+'.':(j.notifications===0?'Nothing needs attention right now.':'The server ran but delivered nothing'+(j.errors&&j.errors[0]?' ('+j.errors[0]+')':'')+'.');toast(NTP.msg)}
+  catch(e){NTP.msg='Couldn’t reach the server function.';toast(NTP.msg)}
   NTP.busy='';render(false)}
 async function ntSched(){try{NTP.sched=await sbReq('rpc/push_status',{method:'POST',body:{}})}catch(e){NTP.sched=null;NTP.msg='Couldn’t read the server schedule ('+String(e&&e.message||'').slice(0,90)+'). Has the setup SQL been run?'}}
 async function ntApplySched(){const d=ntDraft();['every','from','to','quota'].forEach(x=>ntSet('s.'+x,d[x]));NTS.draft=null;

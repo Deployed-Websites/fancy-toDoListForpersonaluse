@@ -11,6 +11,7 @@
  "g.qMode": "digest",
  "g.lateH": 6,
  "g.orderLast": true,
+ "g.maxItems": 0,
  "g.titleMax": 60,
  "g.bodyMax": 140,
  "g.hideNames": false,
@@ -86,6 +87,11 @@
  "s.to": 24,
  "s.quota": 500000,
  "s.days": 30,
+ "rep.on": false,
+ "rep.every": 30,
+ "rep.hours": 0,
+ "rep.quiet": true,
+ "rep.start": 0,
  "d.name": "This device",
  "d.min": "low", "d.mp": "[]"
 }
