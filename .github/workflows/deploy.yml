@@ -7,7 +7,8 @@ name: Deploy to Cloudflare
 # One-time setup (in the GitHub repo: Settings > Secrets and variables > Actions):
 #   secrets:   CLOUDFLARE_API_TOKEN   (token limited to Cloudflare Pages: Edit)
 #              CLOUDFLARE_ACCOUNT_ID
-#   variables: CF_PAGES_PROJECT       (the Cloudflare Pages project name)
+#   variables: CF_PAGES_PROJECT       (the Cloudflare Pages project NAME, as shown by `wrangler pages project list`)
+#              CF_PAGES_SUBDOMAIN     (optional: the part before .pages.dev when it differs from the name, e.g. task-tracker-cxs)
 #              CF_SITE_URL            (optional: the production address, e.g. https://todo.example.com)
 #              CF_PRODUCTION_BRANCH   (optional: the project's production branch, default main)
 # Optional approval step: Settings > Environments > production > add yourself as a required reviewer.
@@ -57,7 +58,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy site --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=verify
       - name: Smoke test the preview
-        run: python3 scripts/smoke_test.py "https://verify.${{ vars.CF_PAGES_PROJECT }}.pages.dev" --site site
+        run: python3 scripts/smoke_test.py "https://verify.${{ vars.CF_PAGES_SUBDOMAIN || vars.CF_PAGES_PROJECT }}.pages.dev" --site site
 
   production:
     needs: preview
@@ -77,7 +78,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy site --project-name=${{ vars.CF_PAGES_PROJECT }} --branch=${{ vars.CF_PRODUCTION_BRANCH || 'main' }}
       - name: Smoke test production
-        run: python3 scripts/smoke_test.py "${{ vars.CF_SITE_URL || format('https://{0}.pages.dev', vars.CF_PAGES_PROJECT) }}" --site site
+        run: python3 scripts/smoke_test.py "${{ vars.CF_SITE_URL || format('https://{0}.pages.dev', vars.CF_PAGES_SUBDOMAIN || vars.CF_PAGES_PROJECT) }}" --site site
       - name: If the smoke test failed, how to roll back
         if: failure()
         run: |
