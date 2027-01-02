@@ -154,6 +154,9 @@ def check_manifest_and_sw(root):
     record('FAIL' if miss else 'PASS', 'every file sw.js precaches exists', ('missing: ' + ', '.join(miss)) if miss else '%d files' % len(names))
     outside = [n for n in names if n not in SITE_FILES and n != './']
     record('FAIL' if outside else 'PASS', 'sw.js only precaches files that get published', ', '.join(outside))
+    # Cloudflare Pages redirects /index.html to /. A service worker must never answer a page load with a redirected response (Chrome shows "site can't be reached"), so sw.js has to rebuild them.
+    handles = '.redirected' in sw and 'new Response(' in sw
+    record('PASS' if handles else 'FAIL', 'sw.js rebuilds redirected responses (hosts that redirect /index.html)', '' if handles else 'no .redirected handling found; page loads can break after the first visit')
 
 
 def jwt_role(token):
