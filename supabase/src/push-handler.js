@@ -6,7 +6,7 @@ const SBU=()=>ENV('SUPABASE_URL'),SRK=()=>ENV('SUPABASE_SERVICE_ROLE_KEY');
 const ORDER=['crit','high','med','low'];
 const SITE='https://deployed-websites.github.io/fancy-toDoListForpersonaluse/';
 /* Browsers ask permission (an OPTIONS "preflight") before calling this from the website, so every reply carries CORS headers for the site only */
-const ORIGINS=['https://deployed-websites.github.io'];
+const ORIGINS=['https://deployed-websites.github.io','https://task-tracker-cxs.pages.dev'];
 const cors=req=>{const o=(req&&req.headers.get('origin'))||'';return{'Access-Control-Allow-Origin':ORIGINS.includes(o)?o:ORIGINS[0],'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Max-Age':'86400','Vary':'Origin'}};
 let CUR=null;
 const json=(o,c)=>new Response(JSON.stringify(o),{status:c||200,headers:{'Content-Type':'application/json',...cors(CUR)}});
